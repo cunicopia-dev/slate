@@ -2,6 +2,7 @@
 
   slate render deck.json [-o out/] [--format drawio,svg,png]
   slate icons lambda          search the icon catalog
+  slate icons fetch           refresh the AWS icon pack from aws.amazon.com
 
 render writes one .drawio (a tab per page) plus an SVG and PNG per page, and
 reports how each page came out so you can judge it before showing anyone.
@@ -54,14 +55,18 @@ def main(argv=None) -> None:
     r.add_argument("spec")
     r.add_argument("-o", "--out")
     r.add_argument("--format", default="drawio,svg,png")
-    i = sub.add_parser("icons")
-    i.add_argument("term")
+    i = sub.add_parser("icons", help="search the icon catalog, or 'fetch' to refresh the AWS pack")
+    i.add_argument("term", help="a search term, or 'fetch'")
+    i.add_argument("--zip", help="with fetch: unpack this local package instead of downloading")
     a = ap.parse_args(argv)
     if a.cmd == "render":
         try:
             render(a)
         except (spec.SpecError, KeyError, ValueError) as e:
             sys.exit(f"slate: {e}")
+    elif a.term == "fetch":
+        from .fetch_icons import fetch
+        fetch(a.zip)
     else:
         print("\n".join(catalog.search(a.term)[:40]))
 
