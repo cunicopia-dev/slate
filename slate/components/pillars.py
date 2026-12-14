@@ -1,5 +1,7 @@
 """Functional: what something is, why it exists, what you can do with it.
 
+A pillar can lead with one number worth seeing first (its "stat").
+
 One card per pillar, side by side (two rows past four). Cards fill the region;
 the type grows until the fullest card is nearly full, so a short page doesn't
 float in white space and a dense one still fits.
@@ -24,7 +26,10 @@ def place(c: Pillars, region: Box, t: Theme, u: float):
     inner = cw - 2 * pad
 
     def content_h(k: float, item) -> float:
-        h = text_height(item.title, inner, 30 * u * k, True) + 14 * u * k
+        h = 0.0
+        if item.stat:
+            h += line_h(64 * u * k) + text_height(item.stat_label or "", inner, 17 * u * k) + 26 * u * k
+        h += text_height(item.title, inner, 30 * u * k, True) + 14 * u * k
         if item.text:
             h += text_height(item.text, inner, 20 * u * k) + 18 * u * k
         for pt in item.points:
@@ -43,6 +48,15 @@ def place(c: Pillars, region: Box, t: Theme, u: float):
         shapes.append(Rect(x, y, cw, ch, fill=t.soft))
         shapes.append(Rect(x, y, cw, bar, fill=t.accent))
         ty = y + bar + pad
+        if item.stat:
+            big = Text(x + pad, ty, inner, item.stat, 64 * u * k, t.accent, bold=True)
+            shapes.append(big)
+            ty += big.h
+            if item.stat_label:
+                cap = Text(x + pad, ty, inner, item.stat_label, 17 * u * k, t.muted)
+                shapes.append(cap)
+                ty += cap.h
+            ty += 26 * u * k
         title = Text(x + pad, ty, inner, item.title, 30 * u * k, t.title, bold=True)
         shapes.append(title)
         ty += title.h + 14 * u * k

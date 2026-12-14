@@ -3,7 +3,8 @@
 Component types (what a page says, not how it looks):
 
   pillars        functional. What something is, why it exists, what you can do with it.
-                 {"type": "pillars", "items": [{"id", "title", "text", "points": [...]}]}
+                 {"type": "pillars", "items": [{"id", "title", "text", "points": [...],
+                   "stat": "8,061", "stat_label": "recipes checked"}]}
   capabilities   hybrid. Each thing you can do, and the systems that make it work.
                  {"type": "capabilities", "rows": [{"id", "title", "text",
                    "systems": [{"icon": "aws.lambda", "label": "Solver"}]}]}
@@ -64,6 +65,8 @@ class Pillar:
     title: str
     text: str = ""
     points: list[str] = field(default_factory=list)
+    stat: str | None = None          # a number worth seeing first, e.g. "8,061"
+    stat_label: str | None = None    # what the number counts
 
 
 @dataclass
@@ -142,8 +145,8 @@ def _check_architecture(d: Architecture) -> None:
 def component(c: dict) -> Component:
     kind = c.get("type") or ("pillars" if "items" in c else "capabilities" if "rows" in c else "architecture")
     if kind == "pillars":
-        return Pillars([Pillar(i.get("id", f"p{k + 1}"), i["title"], i.get("text", ""), i.get("points", []))
-                        for k, i in enumerate(c["items"])])
+        return Pillars([Pillar(i.get("id", f"p{k + 1}"), i["title"], i.get("text", ""), i.get("points", []),
+                               i.get("stat"), i.get("stat_label")) for k, i in enumerate(c["items"])])
     if kind == "capabilities":
         return Capabilities([Capability(r.get("id", f"c{k + 1}"), r["title"], r.get("text", ""),
                                         [System(s["icon"], s["label"]) for s in r.get("systems", [])])

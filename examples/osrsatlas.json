@@ -12,46 +12,54 @@
           {
             "id": "pays",
             "title": "What pays right now",
-            "text": "Tell it your cash and how long you'll play. It checks every recipe in the game against live Grand Exchange prices and shows what makes you the most.",
+            "text": "Tell it your cash and hours. It shows what makes you the most, right now.",
             "points": [
               "Sized to your cash, time and levels",
               "Exactly what to buy, make and sell",
               "Says plainly why you can't make more"
-            ]
+            ],
+            "stat": "8,061",
+            "stat_label": "recipes checked against live prices"
           },
           {
             "id": "item",
             "title": "Make it or buy it",
-            "text": "For any item: is it cheap right now, is it cheaper to make yourself, and what is it worth turning into.",
+            "text": "Is it cheap today, and is it cheaper to make yourself?",
             "points": [
               "A year of prices at a glance",
               "Every recipe that uses it, best first"
-            ]
+            ],
+            "stat": "365",
+            "stat_label": "days of prices for every item"
           },
           {
             "id": "economy",
             "title": "Where the economy is going",
-            "text": "Is your gold getting stronger or weaker? A basket of everyday items and the bond price, tracked since 2021.",
+            "text": "Is your gold getting stronger or weaker?",
             "points": [
               "The biggest price moves",
               "Which skills' products are rising or falling"
-            ]
+            ],
+            "stat": "2021",
+            "stat_label": "price history goes back to"
           },
           {
             "id": "open",
             "title": "Free and open",
-            "text": "Built on the OSRS Wiki's public data and a knowledge graph of the whole game economy. No ads and no account.",
+            "text": "Built on the OSRS Wiki's public data and a graph of the whole game economy.",
             "points": [
-              "13,693 items and 8,061 recipes",
+              "13,693 items, 8,061 recipes",
               "Prices fetched once, for everyone"
-            ]
+            ],
+            "stat": "$0",
+            "stat_label": "no ads, no account"
           }
         ]
       }
     },
     {
       "title": "What makes it work",
-      "subtitle": "Every feature runs on a few small, cheap pieces. Nothing runs when nobody is using it.",
+      "subtitle": "Every feature runs on a few small, cheap pieces. No always-on compute.",
       "component": {
         "type": "capabilities",
         "rows": [

@@ -15,7 +15,7 @@ Each page holds one component. The component is what the page *says*. It is not 
 
 | The reader asks | Component | What it holds |
 |---|---|---|
-| What is it, why does it exist, what can I do with it? | `pillars` (functional) | 2 to 6 cards: a title, a plain sentence or two, a few points. No cloud icons. |
+| What is it, why does it exist, what can I do with it? | `pillars` (functional) | 2 to 6 cards: an optional big number (`stat`, `stat_label`), a title, one plain sentence, a few points. No cloud icons. |
 | What does it do, and what makes each part work? | `capabilities` (hybrid) | One row per thing a user can do, in plain words, with the official icons of what delivers it. |
 | How is it built? | `architecture` (technical) | Cloud architecture: nodes with official icons, groups, edges. |
 
@@ -44,7 +44,7 @@ A good deck about a system runs functional → hybrid → technical: why it exis
 ## Writing
 
 - Plain words a non-expert understands. "Plan a session", not "Session optimization service".
-- Pillar titles are what the reader gets, not feature names. Points are short and concrete: numbers beat adjectives.
+- Pillar titles are what the reader gets, not feature names. Lead with a number when one exists (`stat`): a real count, a price, a date. One sentence of text, then short concrete points. Numbers beat adjectives; less prose beats more.
 - Capability rows name what a user does; system labels name the job each piece does ("Solver", "Live prices"), not just the service.
 
 ## Architecture rules
