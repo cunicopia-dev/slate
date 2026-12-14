@@ -1,0 +1,57 @@
+{
+  "$schema": "../slate/schema.json",
+  "title": "A static site on AWS",
+  "subtitle": "Visitors get cached pages from the edge; the bucket stays private.",
+  "size": "1800x620",
+  "steps": [
+    {
+      "text": "Visitors ask CloudFront for the site.",
+      "at": "cdn"
+    },
+    {
+      "text": "CloudFront reads the files from a private bucket, and caches them.",
+      "at": "cdn>site"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "people",
+      "icon": "aws.gen.users",
+      "label": "Visitors"
+    },
+    {
+      "id": "cdn",
+      "icon": "aws.cloudfront",
+      "label": "CloudFront",
+      "sublabel": "cached at the edge"
+    },
+    {
+      "id": "site",
+      "icon": "aws.s3",
+      "label": "Site bucket",
+      "sublabel": "private"
+    }
+  ],
+  "groups": [
+    {
+      "id": "aws",
+      "kind": "aws.cloud",
+      "label": "AWS",
+      "children": [
+        "cdn",
+        "site"
+      ]
+    }
+  ],
+  "edges": [
+    [
+      "people",
+      "cdn"
+    ],
+    [
+      "cdn",
+      "site",
+      "reads"
+    ]
+  ]
+}
