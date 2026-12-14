@@ -40,8 +40,8 @@ When you've drawn the same canvas layout by hand three times and it's still the 
 1. **Who is reading, and what should they understand afterwards?** Write that down as a sentence per page before you touch JSON.
 2. **Choose the form for each sentence.** Sketch it in your head: where's the hero, what's quiet, what's the one highlighted thing.
 3. **Gather real data** for every number and point. Note the source.
-4. **Write the deck** (`docs/deck.json` or wherever it belongs). For architecture and capabilities, find icons with `slate icons <term>`; use real ids only.
-5. **Render:** `slate render docs/deck.json`. One `.drawio` (a tab per page) plus a PNG and SVG per page. Read the report: architecture scale below 0.75 or type scale below 0.8 means too much on the page.
+4. **Write the deck** (`docs/deck.json` or wherever it belongs). Start it with `"$schema"` pointing at slate's `schema.json` so editors can autocomplete. For architecture and capabilities, find icons with `slate icons <term>`; use real ids only.
+5. **Check, then render:** `slate check docs/deck.json` names any wrong field, mistyped icon or step pointing nowhere; fix those first. Then `slate render docs/deck.json`. One `.drawio` (a tab per page) plus a PNG and SVG per page. Read the report: architecture scale below 0.75 or type scale below 0.8 means too much on the page.
 6. **Look at every PNG like a reader.** Where does the eye land first? Is that the point? What can go? Fix and re-render; it's cheap. Fix problems at the root (wrong form, too much content), not with nudges.
 7. **Show the PNGs** and give the `.drawio` path: everything stays editable.
 

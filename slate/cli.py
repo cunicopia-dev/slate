@@ -1,6 +1,7 @@
 """slate command line.
 
   slate render deck.json [-o out/] [--format drawio,svg,png]
+  slate check deck.json       validate a deck without rendering
   slate icons lambda          search the icon catalog
   slate icons fetch           refresh the AWS icon pack from aws.amazon.com
 
@@ -55,6 +56,8 @@ def main(argv=None) -> None:
     r.add_argument("spec")
     r.add_argument("-o", "--out")
     r.add_argument("--format", default="drawio,svg,png")
+    ck = sub.add_parser("check", help="validate a deck without rendering")
+    ck.add_argument("spec")
     i = sub.add_parser("icons", help="search the icon catalog, or 'fetch' to refresh the AWS pack")
     i.add_argument("term", help="a search term, or 'fetch'")
     i.add_argument("--zip", help="with fetch: unpack this local package instead of downloading")
@@ -64,6 +67,14 @@ def main(argv=None) -> None:
             render(a)
         except (spec.SpecError, KeyError, ValueError) as e:
             sys.exit(f"slate: {e}")
+    elif a.cmd == "check":
+        from .check import check
+        problems = check(a.spec)
+        for msg in problems:
+            print("slate:", msg)
+        if problems:
+            sys.exit(1)
+        print(f"{a.spec}: ok")
     elif a.term == "fetch":
         from .fetch_icons import fetch
         fetch(a.zip)

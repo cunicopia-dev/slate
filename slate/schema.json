@@ -1,0 +1,629 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/cunicopia-dev/slate/blob/main/slate/schema.json",
+  "title": "slate deck",
+  "description": "A slate deck: pages, each holding one or more components. See the README.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "theme": {
+      "type": "string"
+    },
+    "size": {
+      "type": "string"
+    },
+    "pages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/page"
+      }
+    }
+  },
+  "required": [
+    "pages"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "page": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "size": {
+          "type": "string",
+          "description": "1920x1080 (default), 1280x720, 16:9, 4:3, a4, letter, or WxH"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  },
+                  "at": {
+                    "type": "string",
+                    "description": "a node, group, shape, pillar or row id, or an edge as a>b"
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "component": {
+          "$ref": "#/$defs/component"
+        },
+        "components": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/component"
+          }
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "component"
+          ]
+        },
+        {
+          "required": [
+            "components"
+          ]
+        }
+      ],
+      "additionalProperties": false
+    },
+    "component": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/architecture"
+        },
+        {
+          "$ref": "#/$defs/pillars"
+        },
+        {
+          "$ref": "#/$defs/capabilities"
+        },
+        {
+          "$ref": "#/$defs/canvas"
+        }
+      ]
+    },
+    "architecture": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "architecture"
+        },
+        "span": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12,
+          "description": "share of the page width when a page has several components"
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:-]+$"
+              },
+              "label": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string",
+                "description": "catalog id, e.g. aws.lambda; find with: slate icons <term>"
+              },
+              "sublabel": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:-]+$"
+              },
+              "label": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "aws.cloud",
+                  "aws.account",
+                  "aws.region",
+                  "aws.vpc",
+                  "aws.subnet.public",
+                  "aws.subnet.private",
+                  "aws.asg",
+                  "datacenter",
+                  "lane",
+                  "external",
+                  "generic"
+                ]
+              },
+              "children": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:-]+$"
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 2,
+                "maxItems": 3
+              },
+              {
+                "type": "object",
+                "required": [
+                  "from",
+                  "to"
+                ],
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:-]+$"
+                  },
+                  "to": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:-]+$"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "style": {
+                    "enum": [
+                      "solid",
+                      "dashed"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "direction": {
+          "enum": [
+            "right",
+            "down",
+            "auto"
+          ]
+        }
+      },
+      "required": [
+        "nodes"
+      ],
+      "additionalProperties": false
+    },
+    "pillars": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "pillars"
+        },
+        "span": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12,
+          "description": "share of the page width when a page has several components"
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "title"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:-]+$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "points": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "stat": {
+                "type": "string"
+              },
+              "stat_label": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "capabilities"
+        },
+        "span": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12,
+          "description": "share of the page width when a page has several components"
+        },
+        "left": {
+          "type": "string"
+        },
+        "right": {
+          "type": "string"
+        },
+        "rows": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "title"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:-]+$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "systems": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "icon",
+                    "label"
+                  ],
+                  "properties": {
+                    "icon": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "rows"
+      ],
+      "additionalProperties": false
+    },
+    "canvas": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "canvas"
+        },
+        "span": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12,
+          "description": "share of the page width when a page has several components"
+        },
+        "grid": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "shapes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "rect",
+                  "text",
+                  "circle",
+                  "icon",
+                  "line",
+                  "badge"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:-]+$"
+              },
+              "at": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 4
+              },
+              "text": {
+                "type": "string"
+              },
+              "subtext": {
+                "type": "string"
+              },
+              "size": {
+                "oneOf": [
+                  {
+                    "enum": [
+                      "hero",
+                      "display",
+                      "title",
+                      "heading",
+                      "body",
+                      "caption",
+                      "small"
+                    ]
+                  },
+                  {
+                    "type": "number"
+                  }
+                ]
+              },
+              "color": {
+                "type": "string",
+                "description": "theme colour name (accent, title, text, muted, soft, rule, edge, background, white, none) or a hex colour"
+              },
+              "fill": {
+                "type": "string",
+                "description": "theme colour name (accent, title, text, muted, soft, rule, edge, background, white, none) or a hex colour"
+              },
+              "stroke": {
+                "type": "string",
+                "description": "theme colour name (accent, title, text, muted, soft, rule, edge, background, white, none) or a hex colour"
+              },
+              "bold": {
+                "type": "boolean"
+              },
+              "align": {
+                "enum": [
+                  "left",
+                  "center",
+                  "right"
+                ]
+              },
+              "dashed": {
+                "type": "boolean"
+              },
+              "radius": {
+                "type": "number"
+              },
+              "r": {
+                "type": "number"
+              },
+              "stroke_width": {
+                "type": "number"
+              },
+              "width": {
+                "type": "number"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "sublabel": {
+                "type": "string"
+              },
+              "label_size": {
+                "oneOf": [
+                  {
+                    "enum": [
+                      "hero",
+                      "display",
+                      "title",
+                      "heading",
+                      "body",
+                      "caption",
+                      "small"
+                    ]
+                  },
+                  {
+                    "type": "number"
+                  }
+                ]
+              },
+              "from": {
+                "oneOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:-]+$"
+                  }
+                ]
+              },
+              "to": {
+                "oneOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:-]+$"
+                  }
+                ]
+              },
+              "via": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                }
+              },
+              "arrow": {
+                "type": "boolean"
+              },
+              "n": {
+                "type": "integer"
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "line"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "from",
+                    "to"
+                  ]
+                },
+                "else": {
+                  "required": [
+                    "at"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "text"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "text"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "icon"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "icon"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "badge"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "n"
+                  ]
+                }
+              }
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "shapes"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

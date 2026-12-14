@@ -1,4 +1,5 @@
 {
+  "$schema": "../slate/schema.json",
   "title": "OSRS Atlas",
   "theme": "enterprise",
   "size": "1920x1080",

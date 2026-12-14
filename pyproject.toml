@@ -6,7 +6,7 @@ readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE", "icons/aws/LICENSE", "slate/vendor/ELK-LICENSE.md"]
 requires-python = ">=3.11"
-dependencies = ["cairosvg>=2.7", "mini-racer>=0.12"]
+dependencies = ["cairosvg>=2.7", "mini-racer>=0.12", "jsonschema>=4.20"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]

@@ -65,7 +65,7 @@ def resolve(icon_id: str) -> Path:
     try:
         return index()[icon_id]
     except KeyError:
-        near = search(icon_id.split(".")[-1])[:5]
+        near = suggest(icon_id)
         raise KeyError(f"no icon '{icon_id}'" + (f"; did you mean {', '.join(near)}?" if near else "")) from None
 
 
@@ -73,3 +73,10 @@ def search(term: str) -> list[str]:
     t = _slug(term)
     hits = [k for k in index() if t in k]
     return sorted(hits, key=lambda k: (k.count("."), len(k)))
+
+
+def suggest(icon_id: str, n: int = 3) -> list[str]:
+    """Close matches for a mistyped id: substring hits first, then fuzzy ones."""
+    import difflib
+    hits = search(icon_id.split(".")[-1])
+    return (hits or difflib.get_close_matches(icon_id, list(index()), n=n, cutoff=0.6))[:n]
