@@ -5,6 +5,8 @@ description: Turn an architecture, system or process into a clean diagram with o
 
 # slate
 
+The tool lives at `/mnt/x/code/slate` (repo cunicopia-dev/slate); run it as `/mnt/x/code/slate/.venv/bin/slate`. Below, `slate` means that path.
+
 You write a JSON spec. slate lays it out and draws it. Never place coordinates or pick colours: the layout engine and the theme do that.
 
 ## Process
