@@ -52,3 +52,7 @@ flowchart LR
 ## Claude skill
 
 `skills/slate/SKILL.md` makes Claude the art director: design principles (one idea and one hero per page, show then say, less text, real data only), the primitives, a process that ends with looking at every page like a reader, and worked examples to learn from. It is linked into `~/.claude/skills/slate`.
+
+## License
+
+Apache-2.0 (see `LICENSE`). The AWS icons are © Amazon and included unmodified under CC BY-ND 2.0; ELK is included under EPL-2.0. Details in `NOTICE`.

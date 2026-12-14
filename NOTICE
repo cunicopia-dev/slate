@@ -1,0 +1,20 @@
+slate
+Copyright 2026 The slate authors.
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes or depends on the following third-party work.
+
+AWS Architecture Icons (icons/aws/)
+  © Amazon.com, Inc. or its affiliates.
+  Included unmodified under the Creative Commons Attribution-NoDerivs 2.0
+  license (CC BY-ND 2.0). See icons/aws/LICENSE and icons/aws/README.md.
+  Source: https://aws.amazon.com/architecture/icons/
+
+Eclipse Layout Kernel, via elkjs (slate/vendor/elk.bundled.js)
+  © the ELK and elkjs contributors.
+  Included unmodified under the Eclipse Public License 2.0.
+  See slate/vendor/ELK-LICENSE.md. Source: https://github.com/kieler/elkjs
+
+Dependencies installed separately, not bundled:
+  mini-racer (embedded V8 for running ELK) - see its package metadata
+  CairoSVG (SVG to PNG) - GNU LGPL 3.0 or later

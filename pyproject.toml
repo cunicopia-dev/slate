@@ -3,6 +3,8 @@ name = "slate-studio"
 version = "0.2.0"
 description = "Visual storytelling for systems and products: design pages from primitives, get an editable draw.io deck plus SVG and PNG, with official AWS icons."
 readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE", "icons/aws/LICENSE", "slate/vendor/ELK-LICENSE.md"]
 requires-python = ">=3.11"
 dependencies = ["cairosvg>=2.7", "mini-racer>=0.12"]
 
