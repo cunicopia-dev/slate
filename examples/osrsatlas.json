@@ -1,0 +1,40 @@
+{
+  "title": "osrsatlas.com",
+  "subtitle": "Static site, one capped API, scheduled jobs. No VPC, no database server.",
+  "theme": "technical",
+  "direction": "right",
+  "groups": [
+    { "id": "aws", "kind": "aws.cloud", "label": "AWS", "children": ["region"] },
+    { "id": "region", "kind": "aws.region", "label": "us-east-1", "children": ["dns", "cf", "bucket", "compute", "sched"] },
+    { "id": "bucket", "kind": "generic", "label": "S3 bucket (private)", "children": ["site", "state"] },
+    { "id": "compute", "kind": "generic", "label": "Lambda (one image)", "children": ["api", "prices", "daily"] },
+    { "id": "wikis", "kind": "external", "label": "OSRS Wiki", "children": ["wiki"] }
+  ],
+  "nodes": [
+    { "id": "player", "icon": "aws.gen.users", "label": "Players" },
+    { "id": "dns", "icon": "aws.route53", "label": "Route 53", "sublabel": "osrsatlas.com" },
+    { "id": "cf", "icon": "aws.cloudfront", "label": "CloudFront", "sublabel": "no WAF, cached" },
+    { "id": "site", "icon": "aws.s3", "label": "site/", "sublabel": "app, data, sprites" },
+    { "id": "state", "icon": "aws.s3", "label": "state/", "sublabel": "market.db, prices" },
+    { "id": "api", "icon": "aws.lambda", "label": "API", "sublabel": "max 5 at once" },
+    { "id": "prices", "icon": "aws.lambda", "label": "Prices job", "sublabel": "every 10 min" },
+    { "id": "daily", "icon": "aws.lambda", "label": "Daily job", "sublabel": "00:30 UTC" },
+    { "id": "sched", "icon": "aws.res.eventbridge-scheduler", "label": "EventBridge", "sublabel": "schedules" },
+    { "id": "wiki", "icon": "aws.gen.internet", "label": "Prices API", "sublabel": "and item images" }
+  ],
+  "edges": [
+    ["player", "dns"],
+    ["dns", "cf"],
+    ["cf", "site", "/*"],
+    ["cf", "api", "/api/*"],
+    { "from": "api", "to": "state", "label": "reads prices", "style": "dashed" },
+    ["sched", "prices"],
+    ["sched", "daily"],
+    ["prices", "wiki"],
+    ["daily", "wiki"],
+    ["prices", "state"],
+    ["prices", "site"],
+    ["daily", "state"],
+    ["daily", "site"]
+  ]
+}

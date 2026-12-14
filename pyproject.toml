@@ -1,0 +1,13 @@
+[project]
+name = "slate"
+version = "0.1.0"
+description = "One JSON spec, many renderers: architecture diagrams with official cloud icons, then decks."
+requires-python = ">=3.11"
+dependencies = ["cairosvg>=2.7"]
+
+[project.scripts]
+slate = "slate.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

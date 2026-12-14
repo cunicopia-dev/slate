@@ -1,0 +1,7 @@
+{
+  "name": "slate-layout",
+  "private": true,
+  "type": "module",
+  "description": "ELK layout for slate. Called from Python over stdin/stdout.",
+  "dependencies": { "elkjs": "^0.12.2" }
+}
