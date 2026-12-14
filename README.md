@@ -4,9 +4,9 @@ Slides and diagrams that look like a consultancy made them, from one JSON file. 
 
 | Page | Component | Answers |
 |---|---|---|
-| ![What it is](examples/osrsatlas.1.png) | `pillars`, functional | What is it, why does it exist, what can you do with it |
-| ![What makes it work](examples/osrsatlas.2.png) | `capabilities`, hybrid | What it does, and what makes each part work |
-| ![How it's built](examples/osrsatlas.3.png) | `architecture`, technical | How it's built, with official AWS icons |
+| ![What it is](images/osrsatlas-1-what-it-is.png) | `pillars`, functional | What is it, why does it exist, what can you do with it |
+| ![What makes it work](images/osrsatlas-2-what-makes-it-work.png) | `capabilities`, hybrid | What it does, and what makes each part work |
+| ![How it's built](images/osrsatlas-3-how-its-built.png) | `architecture`, technical | How it's built, with official AWS icons |
 
 ```bash
 uv venv && uv pip install -e .   # Python 3.11+, and cairo for PNGs
