@@ -11,7 +11,11 @@ Component types (what a page says, not how it looks):
   architecture   technical. Cloud architecture with official icons.
                  {"type": "architecture", "nodes": [...], "groups": [...], "edges": [...]}
 
-A file without "pages" is one page; its component's fields sit at the top level.
+  canvas         anything else, drawn by hand: shapes on a grid (see components/canvas.py).
+
+A page holds one component ("component") or several side by side ("components",
+each with a "span" share of the width). A file without "pages" is one page; its
+component's fields sit at the top level.
 """
 from __future__ import annotations
 
@@ -98,14 +102,28 @@ class Capabilities:
     type: str = "capabilities"
 
 
-Component = Architecture | Pillars | Capabilities
+# ---------------------------------------------------------------- canvas
+@dataclass
+class Canvas:
+    shapes: list[dict]
+    grid: tuple[int, int] = (24, 12)
+    type: str = "canvas"
+
+
+Component = Architecture | Pillars | Capabilities | Canvas
+
+
+@dataclass
+class Part:
+    component: Component
+    span: int = 12          # share of the page width, out of the spans on the page
 
 
 @dataclass
 class Page:
     title: str | None
     subtitle: str | None
-    component: Component
+    parts: list[Part]
     size: str | None = None
     steps: list = field(default_factory=list)  # "text" or {"text", "at": id | "a>b"}
 
@@ -143,7 +161,10 @@ def _check_architecture(d: Architecture) -> None:
 
 
 def component(c: dict) -> Component:
-    kind = c.get("type") or ("pillars" if "items" in c else "capabilities" if "rows" in c else "architecture")
+    kind = c.get("type") or ("pillars" if "items" in c else "capabilities" if "rows" in c
+                             else "canvas" if "shapes" in c else "architecture")
+    if kind == "canvas":
+        return Canvas(c["shapes"], tuple(c.get("grid", (24, 12))))
     if kind == "pillars":
         return Pillars([Pillar(i.get("id", f"p{k + 1}"), i["title"], i.get("text", ""), i.get("points", []),
                                i.get("stat"), i.get("stat_label")) for k, i in enumerate(c["items"])])
@@ -160,7 +181,7 @@ def component(c: dict) -> Component:
             direction=c.get("direction", "right"))
         _check_architecture(d)
         return d
-    raise SpecError(f"unknown component type '{kind}'; use pillars, capabilities or architecture")
+    raise SpecError(f"unknown component type '{kind}'; use pillars, capabilities, architecture or canvas")
 
 
 def load(src: str | Path | dict) -> Doc:
@@ -168,6 +189,7 @@ def load(src: str | Path | dict) -> Doc:
     raw_pages = d["pages"] if "pages" in d else [d]
     pages = []
     for p in raw_pages:
-        c = p.get("component", p)
-        pages.append(Page(p.get("title"), p.get("subtitle"), component(c), p.get("size", d.get("size")), p.get("steps", [])))
+        raw = p["components"] if "components" in p else [p.get("component", p)]
+        parts = [Part(component(c), c.get("span", 12)) for c in raw]
+        pages.append(Page(p.get("title"), p.get("subtitle"), parts, p.get("size", d.get("size")), p.get("steps", [])))
     return Doc(d.get("title", "Untitled"), d.get("theme", "enterprise"), pages)

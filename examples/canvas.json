@@ -1,0 +1,897 @@
+{
+  "title": "Canvas examples",
+  "theme": "enterprise",
+  "size": "1920x1080",
+  "pages": [
+    {
+      "title": "Your gold buys more than it did a year ago",
+      "subtitle": "The Grand Exchange, December 2026 against December 2025.",
+      "component": {
+        "type": "canvas",
+        "shapes": [
+          {
+            "kind": "text",
+            "at": [
+              0,
+              0.3,
+              15
+            ],
+            "text": "-17%",
+            "size": "hero",
+            "color": "accent",
+            "bold": true
+          },
+          {
+            "kind": "text",
+            "at": [
+              0,
+              3.7,
+              13.5
+            ],
+            "text": "A basket of the items players trade most costs 17% less than a year ago.",
+            "size": "heading",
+            "color": "title",
+            "bold": true
+          },
+          {
+            "kind": "text",
+            "at": [
+              0,
+              6.2,
+              13
+            ],
+            "text": "Prices fell across nearly every skill's products. Supplies are cheaper to buy, and what you make sells for less.",
+            "size": "body",
+            "color": "muted"
+          },
+          {
+            "kind": "rect",
+            "at": [
+              15.3,
+              0.6,
+              0.05,
+              9.6
+            ],
+            "fill": "rule"
+          },
+          {
+            "kind": "text",
+            "at": [
+              16.3,
+              0.3,
+              7.7
+            ],
+            "text": "-25%",
+            "size": "display",
+            "color": "title",
+            "bold": true
+          },
+          {
+            "kind": "text",
+            "at": [
+              16.3,
+              2.2,
+              7.7
+            ],
+            "text": "A bond costs 11.1M GP, down from 14.8M. Membership got cheaper in gold.",
+            "size": "caption",
+            "color": "muted"
+          },
+          {
+            "kind": "text",
+            "at": [
+              16.3,
+              5.3,
+              7.7
+            ],
+            "text": "2,745",
+            "size": "display",
+            "color": "title",
+            "bold": true
+          },
+          {
+            "kind": "text",
+            "at": [
+              16.3,
+              7.2,
+              7.7
+            ],
+            "text": "items in the basket, weighted by how much GP changes hands in each.",
+            "size": "caption",
+            "color": "muted"
+          },
+          {
+            "kind": "text",
+            "at": [
+              0,
+              11.2,
+              24
+            ],
+            "text": "Source: OSRS Wiki real-time prices, weekly averages since 2021. See osrsatlas.com/market.",
+            "size": "small",
+            "color": "muted"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Two days from idea to osrsatlas.com",
+      "subtitle": "Each step was usable on its own before the next one started.",
+      "component": {
+        "type": "canvas",
+        "shapes": [
+          {
+            "kind": "line",
+            "from": [
+              0.5,
+              6
+            ],
+            "to": [
+              23.5,
+              6
+            ],
+            "arrow": false,
+            "color": "rule",
+            "width": 4
+          },
+          {
+            "kind": "text",
+            "at": [
+              0.10000000000000009,
+              2.6,
+              4.6
+            ],
+            "text": "Dec 12",
+            "size": "caption",
+            "color": "accent",
+            "bold": true,
+            "align": "center"
+          },
+          {
+            "kind": "text",
+            "at": [
+              0.10000000000000009,
+              3.4,
+              4.6
+            ],
+            "text": "The graph",
+            "size": "heading",
+            "color": "title",
+            "bold": true,
+            "align": "center"
+          },
+          {
+            "kind": "circle",
+            "at": [
+              2.4,
+              6
+            ],
+            "r": 0.3,
+            "fill": "accent",
+            "stroke": "white",
+            "stroke_width": 4
+          },
+          {
+            "kind": "text",
+            "at": [
+              0.10000000000000009,
+              7.1,
+              4.6
+            ],
+            "text": "13,693 items and 8,061 recipes from the OSRS Wiki",
+            "size": "body",
+            "color": "muted",
+            "align": "center"
+          },
+          {
+            "kind": "text",
+            "at": [
+              4.8999999999999995,
+              2.6,
+              4.6
+            ],
+            "text": "Dec 12",
+            "size": "caption",
+            "color": "accent",
+            "bold": true,
+            "align": "center"
+          },
+          {
+            "kind": "text",
+            "at": [
+              4.8999999999999995,
+              3.4,
+              4.6
+            ],
+            "text": "The solver",
+            "size": "heading",
+            "color": "title",
+            "bold": true,
+            "align": "center"
+          },
+          {
+            "kind": "circle",
+            "at": [
+              7.199999999999999,
+              6
+            ],
+            "r": 0.3,
+            "fill": "accent",
+            "stroke": "white",
+            "stroke_width": 4
+          },
+          {
+            "kind": "text",
+            "at": [
+              4.8999999999999995,
+              7.1,
+              4.6
+            ],
+            "text": "Make or buy any item, at your levels and time",
+            "size": "body",
+            "color": "muted",
+            "align": "center"
+          },
+          {
+            "kind": "text",
+            "at": [
+              9.7,
+              2.6,
+              4.6
+            ],
+            "text": "Dec 13",
+            "size": "caption",
+            "color": "accent",
+            "bold": true,
+            "align": "center"
+          },
+          {
+            "kind": "text",
+            "at": [
+              9.7,
+              3.4,
+              4.6
+            ],
+            "text": "Five years of prices",
+            "size": "heading",
+            "color": "title",
+            "bold": true,
+            "align": "center"
+          },
+          {
+            "kind": "circle",
+            "at": [
+              12.0,
+              6
+            ],
+            "r": 0.3,
+            "fill": "accent",
+            "stroke": "white",
+            "stroke_width": 4
+          },
+          {
+            "kind": "text",
+            "at": [
+              9.7,
+              7.1,
+              4.6
+            ],
+            "text": "Every day since March 2021, fetched once",
+            "size": "body",
+            "color": "muted",
+            "align": "center"
+          },
+          {
+            "kind": "text",
+            "at": [
+              14.499999999999996,
+              2.6,
+              4.6
+            ],
+            "text": "Dec 13",
+            "size": "caption",
+            "color": "accent",
+            "bold": true,
+            "align": "center"
+          },
+          {
+            "kind": "text",
+            "at": [
+              14.499999999999996,
+              3.4,
+              4.6
+            ],
+            "text": "The app",
+            "size": "heading",
+            "color": "title",
+            "bold": true,
+            "align": "center"
+          },
+          {
+            "kind": "circle",
+            "at": [
+              16.799999999999997,
+              6
+            ],
+            "r": 0.3,
+            "fill": "accent",
+            "stroke": "white",
+            "stroke_width": 4
+          },
+          {
+            "kind": "text",
+            "at": [
+              14.499999999999996,
+              7.1,
+              4.6
+            ],
+            "text": "Make money, item pages, the economy",
+            "size": "body",
+            "color": "muted",
+            "align": "center"
+          },
+          {
+            "kind": "text",
+            "at": [
+              19.299999999999997,
+              2.6,
+              4.6
+            ],
+            "text": "Dec 13",
+            "size": "caption",
+            "color": "accent",
+            "bold": true,
+            "align": "center"
+          },
+          {
+            "kind": "text",
+            "at": [
+              19.299999999999997,
+              3.4,
+              4.6
+            ],
+            "text": "Live",
+            "size": "heading",
+            "color": "title",
+            "bold": true,
+            "align": "center"
+          },
+          {
+            "kind": "circle",
+            "at": [
+              21.599999999999998,
+              6
+            ],
+            "r": 0.42,
+            "fill": "accent",
+            "stroke": "white",
+            "stroke_width": 4
+          },
+          {
+            "kind": "text",
+            "at": [
+              19.299999999999997,
+              7.1,
+              4.6
+            ],
+            "text": "osrsatlas.com on S3, CloudFront and Lambda",
+            "size": "body",
+            "color": "muted",
+            "align": "center"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Which money-maker fits your bank?",
+      "subtitle": "The live OSRS Atlas board: members, every skill unlocked, a 2-hour session. Each dot is a method.",
+      "component": {
+        "type": "canvas",
+        "shapes": [
+          {
+            "kind": "rect",
+            "at": [
+              3,
+              0.4,
+              9.75,
+              4.6
+            ],
+            "fill": "#EEF4EE"
+          },
+          {
+            "kind": "line",
+            "from": [
+              3,
+              9.8
+            ],
+            "to": [
+              23,
+              9.8
+            ],
+            "arrow": true,
+            "color": "muted",
+            "width": 2
+          },
+          {
+            "kind": "line",
+            "from": [
+              3,
+              9.8
+            ],
+            "to": [
+              3,
+              0.2
+            ],
+            "arrow": true,
+            "color": "muted",
+            "width": 2
+          },
+          {
+            "kind": "line",
+            "from": [
+              12.75,
+              0.4
+            ],
+            "to": [
+              12.75,
+              9.8
+            ],
+            "arrow": false,
+            "dashed": true,
+            "color": "rule"
+          },
+          {
+            "kind": "line",
+            "from": [
+              3,
+              5.0
+            ],
+            "to": [
+              22.5,
+              5.0
+            ],
+            "arrow": false,
+            "dashed": true,
+            "color": "rule"
+          },
+          {
+            "kind": "text",
+            "at": [
+              3.4,
+              0.6,
+              9
+            ],
+            "text": "Start here: little cash, top GP",
+            "size": "caption",
+            "color": "#2E7D4F",
+            "bold": true
+          },
+          {
+            "kind": "text",
+            "at": [
+              13.2,
+              0.6,
+              9
+            ],
+            "text": "Big bank, big return",
+            "size": "caption",
+            "color": "muted",
+            "bold": true
+          },
+          {
+            "kind": "text",
+            "at": [
+              3.4,
+              8.9,
+              9
+            ],
+            "text": "Easy, but small",
+            "size": "caption",
+            "color": "muted",
+            "bold": true
+          },
+          {
+            "kind": "text",
+            "at": [
+              13.2,
+              8.9,
+              9
+            ],
+            "text": "Ties up cash for little",
+            "size": "caption",
+            "color": "muted",
+            "bold": true
+          },
+          {
+            "kind": "text",
+            "at": [
+              3,
+              10.4,
+              20
+            ],
+            "text": "Cash tied up for a 2-hour session (log scale): 0.5M to 66M",
+            "size": "caption",
+            "color": "muted",
+            "align": "center"
+          },
+          {
+            "kind": "text",
+            "at": [
+              0,
+              0.2,
+              2.7
+            ],
+            "text": "GP an hour",
+            "size": "caption",
+            "color": "muted",
+            "bold": true
+          },
+          {
+            "kind": "text",
+            "at": [
+              0,
+              1.0,
+              2.7
+            ],
+            "text": "0.95M",
+            "size": "small",
+            "color": "muted"
+          },
+          {
+            "kind": "text",
+            "at": [
+              0,
+              9.2,
+              2.7
+            ],
+            "text": "0.6M",
+            "size": "small",
+            "color": "muted"
+          },
+          {
+            "kind": "circle",
+            "at": [
+              3.98,
+              6.0
+            ],
+            "r": 0.2,
+            "fill": "accent"
+          },
+          {
+            "kind": "text",
+            "at": [
+              4.38,
+              5.7,
+              5
+            ],
+            "text": "Air orb",
+            "size": "small",
+            "color": "text",
+            "bold": false
+          },
+          {
+            "kind": "circle",
+            "at": [
+              8.89,
+              8.6
+            ],
+            "r": 0.2,
+            "fill": "accent"
+          },
+          {
+            "kind": "text",
+            "at": [
+              9.29,
+              8.3,
+              5
+            ],
+            "text": "Ring of recoil",
+            "size": "small",
+            "color": "text",
+            "bold": false
+          },
+          {
+            "kind": "circle",
+            "at": [
+              9.21,
+              1.6
+            ],
+            "r": 0.28,
+            "fill": "#2E7D4F"
+          },
+          {
+            "kind": "text",
+            "at": [
+              9.61,
+              1.3,
+              5
+            ],
+            "text": "Steel bar",
+            "size": "caption",
+            "color": "title",
+            "bold": true
+          },
+          {
+            "kind": "circle",
+            "at": [
+              10.36,
+              6.0
+            ],
+            "r": 0.2,
+            "fill": "accent"
+          },
+          {
+            "kind": "text",
+            "at": [
+              10.76,
+              5.7,
+              5
+            ],
+            "text": "Mithril bar",
+            "size": "small",
+            "color": "text",
+            "bold": false
+          },
+          {
+            "kind": "circle",
+            "at": [
+              12.09,
+              8.8
+            ],
+            "r": 0.2,
+            "fill": "accent"
+          },
+          {
+            "kind": "text",
+            "at": [
+              12.49,
+              8.5,
+              5
+            ],
+            "text": "Ruby bolt tips",
+            "size": "small",
+            "color": "text",
+            "bold": false
+          },
+          {
+            "kind": "circle",
+            "at": [
+              12.63,
+              5.0
+            ],
+            "r": 0.2,
+            "fill": "accent"
+          },
+          {
+            "kind": "text",
+            "at": [
+              13.03,
+              4.7,
+              5
+            ],
+            "text": "Halibut",
+            "size": "small",
+            "color": "text",
+            "bold": false
+          },
+          {
+            "kind": "circle",
+            "at": [
+              14.65,
+              4.2
+            ],
+            "r": 0.2,
+            "fill": "accent"
+          },
+          {
+            "kind": "text",
+            "at": [
+              15.05,
+              3.9,
+              5
+            ],
+            "text": "Diamond bolt tips",
+            "size": "small",
+            "color": "text",
+            "bold": false
+          },
+          {
+            "kind": "circle",
+            "at": [
+              16.36,
+              6.4
+            ],
+            "r": 0.2,
+            "fill": "accent"
+          },
+          {
+            "kind": "text",
+            "at": [
+              16.76,
+              6.1,
+              5
+            ],
+            "text": "Avantoe potion (unf)",
+            "size": "small",
+            "color": "text",
+            "bold": false
+          },
+          {
+            "kind": "circle",
+            "at": [
+              19.49,
+              4.8
+            ],
+            "r": 0.2,
+            "fill": "accent"
+          },
+          {
+            "kind": "text",
+            "at": [
+              19.89,
+              4.5,
+              5
+            ],
+            "text": "Blue d'hide",
+            "size": "small",
+            "color": "text",
+            "bold": false
+          },
+          {
+            "kind": "circle",
+            "at": [
+              20.5,
+              1.8
+            ],
+            "r": 0.2,
+            "fill": "accent"
+          },
+          {
+            "kind": "text",
+            "at": [
+              20.9,
+              1.5,
+              5
+            ],
+            "text": "Runite bar",
+            "size": "small",
+            "color": "text",
+            "bold": false
+          },
+          {
+            "kind": "circle",
+            "at": [
+              21.83,
+              6.4
+            ],
+            "r": 0.2,
+            "fill": "accent"
+          },
+          {
+            "kind": "text",
+            "at": [
+              22.23,
+              6.1,
+              5
+            ],
+            "text": "Anti-venom(4)",
+            "size": "small",
+            "color": "text",
+            "bold": false
+          }
+        ]
+      }
+    },
+    {
+      "title": "What it costs to run",
+      "subtitle": "Almost everything fits inside AWS's free tiers.",
+      "components": [
+        {
+          "type": "canvas",
+          "span": 5,
+          "grid": [
+            10,
+            12
+          ],
+          "shapes": [
+            {
+              "kind": "text",
+              "at": [
+                0,
+                0.6,
+                10
+              ],
+              "text": "< $1",
+              "size": "hero",
+              "color": "accent",
+              "bold": true
+            },
+            {
+              "kind": "text",
+              "at": [
+                0,
+                4.4,
+                9.5
+              ],
+              "text": "a month to run, all in.",
+              "size": "heading",
+              "color": "title",
+              "bold": true
+            },
+            {
+              "kind": "text",
+              "at": [
+                0,
+                6.0,
+                9
+              ],
+              "text": "Plus $16 a year for the domain. The biggest line is the DNS zone, at 50 cents.",
+              "size": "body",
+              "color": "muted"
+            }
+          ]
+        },
+        {
+          "type": "capabilities",
+          "span": 7,
+          "left": "What it does",
+          "right": "What it costs",
+          "rows": [
+            {
+              "id": "serve",
+              "title": "Serve the site",
+              "text": "Pages, data files and sprites.",
+              "systems": [
+                {
+                  "icon": "aws.cloudfront",
+                  "label": "Free tier"
+                },
+                {
+                  "icon": "aws.s3",
+                  "label": "About 2 cents"
+                }
+              ]
+            },
+            {
+              "id": "answer",
+              "title": "Answer players",
+              "text": "The solver API, capped at 5 at once.",
+              "systems": [
+                {
+                  "icon": "aws.lambda",
+                  "label": "Free tier"
+                }
+              ]
+            },
+            {
+              "id": "refresh",
+              "title": "Keep data fresh",
+              "text": "Two scheduled jobs.",
+              "systems": [
+                {
+                  "icon": "aws.eventbridge",
+                  "label": "Free"
+                },
+                {
+                  "icon": "aws.lambda",
+                  "label": "Free tier"
+                }
+              ]
+            },
+            {
+              "id": "name",
+              "title": "The name",
+              "text": "osrsatlas.com",
+              "systems": [
+                {
+                  "icon": "aws.route53",
+                  "label": "50 cents a month"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

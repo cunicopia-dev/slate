@@ -28,8 +28,9 @@ def render(a) -> None:
     scenes = [page_scene(p, t) for p in doc.pages]
     for i, (p, sc) in enumerate(zip(doc.pages, scenes), 1):
         note = ", ".join(f"{k} {v}" for k, v in sc.stats.items())
-        small = sc.stats.get("scale", 1) < 0.75 or sc.stats.get("type scale", 1) < 0.8
-        print(f"page {i} ({p.component.type}): {note}" + ("  <- too small for a slide: cut or split" if small else ""))
+        small = any((k.endswith("scale") and v < (0.8 if "type" in k else 0.75)) for k, v in sc.stats.items())
+        kinds = " + ".join(part.component.type for part in p.parts)
+        print(f"page {i} ({kinds}): {note}" + ("  <- too small for a slide: cut or split" if small else ""))
     if "drawio" in fmts:
         pages = "".join(drawio.draw(sc, t.font, p.title or f"Page {i + 1}", i)
                         for i, (p, sc) in enumerate(zip(doc.pages, scenes)))

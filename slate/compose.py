@@ -18,7 +18,7 @@ from __future__ import annotations
 import re
 
 from .scene import Badge, Box, Rect, Scene, Text, line_h
-from .spec import Architecture, Capabilities, Page, Pillars
+from .spec import Architecture, Canvas, Capabilities, Page, Pillars
 from .themes import Theme
 
 SIZES = {
@@ -79,6 +79,8 @@ def place(c, region: Box, t: Theme, u: float):
         from .components.capabilities import place as fn
     elif isinstance(c, Architecture):
         from .components.architecture import place as fn
+    elif isinstance(c, Canvas):
+        from .components.canvas import place as fn
     else:
         raise TypeError(type(c))
     return fn(c, region, t, u)
@@ -93,9 +95,17 @@ def page_scene(p: Page, t: Theme) -> Scene:
         if p.subtitle:
             sc.add(Text(g.margin, g.subtitle_y, g.body.w * 0.75, p.subtitle, g.subtitle_size, t.muted))
 
-    shapes, anchors, stats = place(p.component, g.region, t, g.u)
-    sc.add(*shapes)
-    sc.stats = stats
+    # several components share the region left to right, by span
+    total = sum(part.span for part in p.parts)
+    free = g.region.w - g.gutter * (len(p.parts) - 1)
+    x, anchors = g.region.x, {}
+    for part in p.parts:
+        w = free * part.span / total
+        shapes, a, stats = place(part.component, Box(x, g.region.y, w, g.region.h), t, g.u)
+        sc.add(*shapes)
+        anchors.update(a)
+        sc.stats.update({(f"{part.component.type} {k}" if len(p.parts) > 1 else k): v for k, v in stats.items()})
+        x += w + g.gutter
 
     if g.panel:
         # steps: a light note beside the component, top-aligned with it, only as tall as its steps

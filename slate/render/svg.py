@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from html import escape
 
-from ..scene import Badge, Icon, Line, Rect, Scene, Text, line_h, wrap_to
+from ..scene import Badge, Circle, Icon, Line, Rect, Scene, Text, line_h, wrap_to
 from . import icon_b64
 
 
@@ -59,6 +59,12 @@ def _shape(s, font: str, markers: dict) -> str:
             x, y = s.label_at
             out += f'<rect x="{x - w / 2:.1f}" y="{y - s.label_size * 0.7:.1f}" width="{w:.1f}" height="{s.label_size * 1.4:.1f}" fill="#FFFFFF"/>'
             out += _t(x, y, s.label, s.label_size, "#5B6577", font, anchor="middle")
+        return out
+    if isinstance(s, Circle):
+        out = (f'<circle cx="{s.x:.1f}" cy="{s.y:.1f}" r="{s.r:.1f}" fill="{s.fill}" stroke="{s.stroke}" '
+               f'stroke-width="{s.stroke_w}"/>')
+        if s.label:
+            out += _t(s.x, s.y, s.label, s.label_size, s.label_color, font, True, "middle")
         return out
     if isinstance(s, Badge):
         return (f'<circle cx="{s.x:.1f}" cy="{s.y:.1f}" r="{s.r:.1f}" fill="{s.color}" stroke="#FFFFFF" stroke-width="2.5"/>'

@@ -6,7 +6,7 @@ from __future__ import annotations
 from html import escape
 from xml.sax.saxutils import quoteattr
 
-from ..scene import Badge, Icon, Line, Rect, Scene, Text
+from ..scene import Badge, Circle, Icon, Line, Rect, Scene, Text
 from . import icon_b64
 
 
@@ -72,6 +72,10 @@ def draw(sc: Scene, font: str, name: str, index: int) -> str:
                 geo += f'<mxPoint x="{x1:.1f}" y="{y1:.1f}" as="sourcePoint"/><mxPoint x="{x2:.1f}" y="{y2:.1f}" as="targetPoint"/>'
             cells.append(f'<mxCell id={quoteattr(cid(None))} value={quoteattr(escape(s.label or ""))} style={quoteattr(style)} '
                          f'edge="1" parent="1"{ends}><mxGeometry relative="1" as="geometry">{geo}</mxGeometry></mxCell>')
+        elif isinstance(s, Circle):
+            style = (f"ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor={s.fill};strokeColor={s.stroke};"
+                     f"strokeWidth={s.stroke_w};fontColor={s.label_color};fontStyle=1;fontSize={s.label_size:.0f};fontFamily={font};")
+            vertex(escape(s.label or ""), style, s.x - s.r, s.y - s.r, 2 * s.r, 2 * s.r, None, s.id)
         elif isinstance(s, Badge):
             style = (f"ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor={s.color};strokeColor=#FFFFFF;strokeWidth=2;"
                      f"fontColor=#FFFFFF;fontStyle=1;fontSize={s.r:.0f};fontFamily={font};")

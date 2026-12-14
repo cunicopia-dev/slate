@@ -100,6 +100,20 @@ class Line:
 
 
 @dataclass
+class Circle:
+    x: float                        # centre
+    y: float
+    r: float
+    fill: str = "none"
+    stroke: str = "none"
+    stroke_w: float = 1
+    label: str | None = None        # centred text inside
+    label_size: float = 14
+    label_color: str = "#FFFFFF"
+    id: str | None = None
+
+
+@dataclass
 class Badge:
     x: float                        # centre
     y: float
@@ -108,7 +122,7 @@ class Badge:
     r: float = 16
 
 
-Shape = Rect | Text | Icon | Line | Badge
+Shape = Rect | Text | Icon | Line | Circle | Badge
 
 
 @dataclass

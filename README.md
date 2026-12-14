@@ -1,12 +1,19 @@
 # slate
 
-Slides and diagrams that look like a consultancy made them, from one JSON file. Each page holds one component, composed on a page grid and laid out to fill its space. Output is an editable draw.io deck (a tab per page) plus a PNG and SVG per page.
+A studio for visual storytelling about systems and products. You (or Claude) design pages from primitives; slate composes them on a page grid, lays them out to fill the space, and renders an editable draw.io deck (a tab per page) plus a PNG and SVG per page. The primitives are starting points: `canvas` draws anything, and pages can combine several primitives.
 
 | Page | Component | Answers |
 |---|---|---|
 | ![What it is](images/osrsatlas-1-what-it-is.png) | `pillars`, functional | What is it, why does it exist, what can you do with it |
 | ![What makes it work](images/osrsatlas-2-what-makes-it-work.png) | `capabilities`, hybrid | What it does, and what makes each part work |
 | ![How it's built](images/osrsatlas-3-how-its-built.png) | `architecture`, technical | How it's built, with official AWS icons |
+
+Drawn by hand on the `canvas` primitive (`examples/canvas.json`), all from real data:
+
+| | |
+|---|---|
+| ![Big number](images/canvas-1-big-number.png) | ![Timeline](images/canvas-2-timeline.png) |
+| ![2x2](images/canvas-3-two-by-two.png) | ![Mixed](images/canvas-4-mixed-number-and-table.png) |
 
 ```bash
 uv venv && uv pip install -e .   # Python 3.11+, and cairo for PNGs
@@ -24,7 +31,8 @@ flowchart LR
   C --> P[pillars<br/>cards, type fit to space]
   C --> K[capabilities<br/>rows, official icons]
   C --> A[architecture<br/>ELK + lanes, scored]
-  P & K & A --> S[Shapes<br/>rect, text, icon, line, badge]
+  C --> F[canvas<br/>anything, by hand]
+  P & K & A & F --> S[Shapes<br/>rect, text, circle, icon, line, badge]
   S --> D[.drawio]
   S --> V[.svg / .png]
 ```
@@ -38,10 +46,10 @@ flowchart LR
 
 ## Roadmap
 
-1. Page grid, shapes, pillars, capabilities, architecture with lanes. **Done.**
-2. More components: timeline, 2x2, table, chart, big number.
+1. Page grid, shapes, pillars, capabilities, architecture with lanes, canvas, mixed pages. **Done.**
+2. Promote canvas layouts that keep recurring into primitives (timeline, 2x2, table, chart) once they've been drawn by hand a few times.
 3. PowerPoint renderer, drawing the same shapes. Azure and GCP icon packs.
 
 ## Claude skill
 
-`skills/slate/SKILL.md` teaches Claude which component answers which question, the page rules and the writing rules. It is linked into `~/.claude/skills/slate`.
+`skills/slate/SKILL.md` makes Claude the art director: design principles (one idea and one hero per page, show then say, less text, real data only), the primitives, a process that ends with looking at every page like a reader, and worked examples to learn from. It is linked into `~/.claude/skills/slate`.
