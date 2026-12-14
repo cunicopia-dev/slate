@@ -1,48 +1,39 @@
-"""Automatic layout with ELK (the engine draw.io uses), chosen by optimization.
+"""Architecture layout.
 
-slate doesn't take ELK's first answer. It builds a batch of candidate layouts
-(direction, spacing, whether to keep the author's order) in one ELK run, then
-scores each one on the page it has to fit:
+Two strategies, both scored against the region the diagram has to fill:
 
-  legibility   how large the diagram can be drawn in the space (the main term)
-  crossings    edges crossing each other
-  bends        corners in edge routes
-  fill         how much of the space the diagram uses
+  flat    ELK's layered algorithm over the whole graph (the engine draw.io uses).
+  lanes   when a container holds two or more role groups ("Serving path",
+          "Data refresh"), each group is laid out on its own and the groups are
+          stacked, so the diagram grows down instead of across. Edges between
+          lanes are routed through the free corridors: the gap column beside a
+          node and the gutter rows between lanes.
 
-Every edge gets its own port on the side it leaves and the side it arrives,
-so arrows into a busy node spread out instead of piling onto one point.
-
-Sizes are estimated from text, so the result is deterministic and needs no
-fonts or browser.
+Candidates vary direction, spacing, node order and placement. The score is the
+scale the layout can be drawn at in the region (legibility), less penalties
+for crossings and bends. A layout that drops an edge is never chosen.
 """
 from __future__ import annotations
 
 import json
 import subprocess
-import textwrap
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from .spec import Diagram
+from .scene import Box, char_w, line_h, wrap_to
+from .spec import Architecture, Group, Node
 from .themes import Theme
 
 ROOT = Path(__file__).resolve().parent.parent
-GROUP_HEAD = 44   # room for a group's icon and label
-MAX_SCALE = 1.6   # beyond this a diagram stops getting more legible, just bigger
+GROUP_HEAD = 46   # room for a group's icon and label
+PAD = 28          # inside a group
+LANE_GAP = 40     # between stacked lanes: the gutter rows edges run through
+SIDE_GAP = 90     # between the cloud and outside actors
+MAX_SCALE = 1.5
 
-# spacing candidates: (between layers, between nodes in a layer)
-SPACINGS = [(80, 40), (60, 70), (56, 110), (50, 150), (110, 40), (160, 50)]
+SPACINGS = [(70, 50), (56, 80), (90, 40), (50, 120)]
 ORDERS = ["NONE", "NODES_AND_EDGES"]
-# NETWORK_SIMPLEX gives straighter edges but crashes on some nested top-to-bottom graphs
-PLACEMENTS = ["NETWORK_SIMPLEX", "BRANDES_KOEPF"]
-
-
-@dataclass
-class Box:
-    x: float
-    y: float
-    w: float
-    h: float
+PLACEMENTS = ["NETWORK_SIMPLEX", "BRANDES_KOEPF"]  # the first crashes on some nested graphs
 
 
 @dataclass
@@ -51,81 +42,86 @@ class EdgePath:
     dst: str
     points: list[tuple[float, float]]
     label: str | None
-    label_box: Box | None
+    label_at: tuple[float, float] | None
     style: str
 
 
 @dataclass
 class Layout:
-    nodes: dict[str, Box]
+    nodes: dict[str, Box]          # icon (or box) of each node
     groups: dict[str, Box]
     edges: list[EdgePath]
     width: float
     height: float
     crossings: int = 0
     bends: int = 0
+    strategy: str = "flat"
+    label_boxes: dict[str, Box] = field(default_factory=dict)  # node + its label, for clearance
 
 
-def wrap(text: str | None, width: int) -> list[str]:
-    return textwrap.wrap(text, width) if text else []
+# ---------------------------------------------------------------- sizes
+def label_lines(n: Node, t: Theme) -> tuple[list[str], list[str]]:
+    return wrap_to(n.label, 170, t.label_size), wrap_to(n.sublabel or "", 190, t.sub_size)
 
 
-def char_w(size: int) -> float:
-    return size * 0.55
+def label_size(n: Node, t: Theme) -> tuple[float, float]:
+    """The label block that hangs under an icon."""
+    lines, sub = label_lines(n, t)
+    w = max([len(l) * char_w(t.label_size) for l in lines] + [len(l) * char_w(t.sub_size) for l in sub] or [0])
+    return w + 12, len(lines) * line_h(t.label_size) + len(sub) * line_h(t.sub_size) + 6
 
 
-def line_h(size: int) -> float:
-    return round(size * 1.3)
+def box_size(n: Node, t: Theme) -> tuple[float, float]:
+    """A node without an icon is a labelled box."""
+    lines, sub = label_lines(n, t)
+    w = max([len(l) * char_w(t.label_size) for l in lines] + [len(l) * char_w(t.sub_size) for l in sub] or [0])
+    return max(150, w + 36), max(56, 22 + len(lines) * line_h(t.label_size) + len(sub) * line_h(t.sub_size))
 
 
-def node_size(label: str, sublabel: str | None, theme: Theme) -> tuple[float, float]:
-    ls, ss = theme.label_size, theme.sub_size
-    if theme.node_mode == "icon":
-        lines, sub = wrap(label, 18), wrap(sublabel, 22)
-        w = max(theme.icon_size + 40, max([len(l) * char_w(ls) for l in lines] + [len(l) * char_w(ss) for l in sub] or [0]) + 16)
-        return w, theme.icon_size + 10 + len(lines) * line_h(ls) + len(sub) * line_h(ss)
-    lines, sub = wrap(label, 22), wrap(sublabel, 28)
-    text_w = max([len(l) * char_w(ls) for l in lines] + [len(l) * char_w(ss) for l in sub] or [0])
-    icon_w = theme.icon_size + 12 if theme.node_mode == "box-icon" else 0
-    return max(160, text_w + icon_w + 36), max(56, 22 + len(lines) * line_h(ls) + len(sub) * line_h(ss))
+def node_frame(n: Node, b: Box, t: Theme) -> Box:
+    """The space a node really occupies: icon plus the label under it."""
+    if not n.icon:
+        return b
+    lw, lh = label_size(n, t)
+    w = max(b.w, lw)
+    return Box(b.x + b.w / 2 - w / 2, b.y, w, b.h + 6 + lh)
 
 
-def _elk_graph(d: Diagram, theme: Theme, layer_gap: float, node_gap: float, order: str,
-               placement: str = "NETWORK_SIMPLEX") -> dict:
+# ---------------------------------------------------------------- ELK
+def _elk_graph(d: Architecture, t: Theme, layer_gap: float, node_gap: float, order: str, placement: str) -> dict:
     by_id = {n.id: n for n in d.nodes}
     groups = {g.id: g for g in d.groups}
     nested = {c for g in d.groups for c in g.children}
     down = d.direction == "down"
     out_side, in_side = ("SOUTH", "NORTH") if down else ("EAST", "WEST")
-
-    # one port per edge end, so endpoints spread along a side
     ports: dict[str, list[dict]] = {}
     for k, e in enumerate(d.edges):
         ports.setdefault(e.src, []).append({"id": f"{e.src}::o{k}", "width": 0, "height": 0,
                                             "layoutOptions": {"elk.port.side": out_side}})
         ports.setdefault(e.dst, []).append({"id": f"{e.dst}::i{k}", "width": 0, "height": 0,
                                             "layoutOptions": {"elk.port.side": in_side}})
-    port_opts = {"elk.portConstraints": "FIXED_SIDE", "elk.spacing.portPort": "14"}
+    port_opts = {"elk.portConstraints": "FIXED_SIDE", "elk.spacing.portPort": "12"}
+    spacing = {"elk.spacing.nodeNode": str(round(node_gap)),
+               "elk.layered.spacing.nodeNodeBetweenLayers": str(round(layer_gap))}
 
     def elk_node(i: str) -> dict:
         if i in groups:
             g = groups[i]
-            min_w = len(g.label) * char_w(13) + 64
             return {"id": i, "children": [elk_node(c) for c in g.children], "ports": ports.get(i, []),
-                    "layoutOptions": {"elk.padding": f"[top={GROUP_HEAD},left=28,bottom=28,right=28]",
-                                      # ELK spacing is per container, so every group gets the same gaps
-                                      "elk.spacing.nodeNode": str(round(node_gap)),
-                                      "elk.layered.spacing.nodeNodeBetweenLayers": str(round(layer_gap)),
-                                      "elk.nodeSize.constraints": "MINIMUM_SIZE",
-                                      "elk.nodeSize.minimum": f"({min_w},80)", **port_opts}}
+                    "layoutOptions": {"elk.padding": f"[top={GROUP_HEAD},left={PAD},bottom={PAD},right={PAD}]",
+                                      **spacing, **port_opts, "elk.nodeSize.constraints": "MINIMUM_SIZE",
+                                      "elk.nodeSize.minimum": f"({len(g.label) * char_w(14) + 70},90)"}}
         n = by_id[i]
-        if theme.node_mode == "icon" and n.icon and not down:
-            # the icon is the node, so edges meet it; the label hangs below and ELK keeps room for it
-            lw, lh = node_size(n.label, n.sublabel, theme)
-            return {"id": i, "width": theme.icon_size, "height": theme.icon_size, "ports": ports.get(i, []),
-                    "labels": [{"text": n.label, "width": lw, "height": lh - theme.icon_size - 4}],
+        if n.icon and not down:
+            lw, lh = label_size(n, t)
+            return {"id": i, "width": t.icon_size, "height": t.icon_size, "ports": ports.get(i, []),
+                    "labels": [{"text": n.label, "width": lw, "height": lh}],
                     "layoutOptions": {"elk.nodeLabels.placement": "[H_CENTER, V_BOTTOM, OUTSIDE]", **port_opts}}
-        w, h = node_size(n.label, n.sublabel, theme)
+        if n.icon:  # top-to-bottom: the label is part of the node, so edges leave below it
+            lw, lh = label_size(n, t)
+            return {"id": i, "width": max(t.icon_size, lw), "height": t.icon_size + 6 + lh,
+                    "ports": ports.get(i, []), "layoutOptions": port_opts}
+        w, h = box_size(n, t)
         return {"id": i, "width": w, "height": h, "ports": ports.get(i, []), "layoutOptions": port_opts}
 
     top = [i for i in [g.id for g in d.groups] + [n.id for n in d.nodes] if i not in nested]
@@ -133,35 +129,17 @@ def _elk_graph(d: Diagram, theme: Theme, layer_gap: float, node_gap: float, orde
     for k, e in enumerate(d.edges):
         ed = {"id": f"e{k}", "sources": [f"{e.src}::o{k}"], "targets": [f"{e.dst}::i{k}"]}
         if e.label:
-            ed["labels"] = [{"text": e.label, "width": len(e.label) * char_w(theme.sub_size) + 10,
-                             "height": line_h(theme.sub_size)}]
+            ed["labels"] = [{"text": e.label, "width": len(e.label) * char_w(t.sub_size) + 10, "height": line_h(t.sub_size)}]
         edges.append(ed)
-    return {
-        "id": "root",
-        "layoutOptions": {
-            "elk.algorithm": "layered",
-            "elk.direction": "DOWN" if down else "RIGHT",
-            "elk.hierarchyHandling": "INCLUDE_CHILDREN",
-            "elk.edgeRouting": "ORTHOGONAL",
-            "elk.layered.spacing.nodeNodeBetweenLayers": str(round(layer_gap)),
-            "elk.spacing.nodeNode": str(round(node_gap)),
-            "elk.spacing.edgeNode": "26",
-            "elk.spacing.edgeEdge": "18",
-            "elk.layered.spacing.edgeEdgeBetweenLayers": "14",
-            "elk.spacing.edgeLabel": "6",
-            "elk.spacing.labelNode": "6",
-            "elk.layered.nodePlacement.strategy": placement,
-            "elk.layered.crossingMinimization.strategy": "LAYER_SWEEP",
-            "elk.layered.thoroughness": "20",
-            "elk.layered.unnecessaryBendpoints": "false",
-            "elk.layered.considerModelOrder.strategy": order,
-            "elk.json.shapeCoords": "ROOT",
-            "elk.json.edgeCoords": "ROOT",
-            "elk.padding": "[top=0,left=0,bottom=0,right=0]",
-        },
-        "children": [elk_node(i) for i in top],
-        "edges": edges,
-    }
+    return {"id": "root", "layoutOptions": {
+        "elk.algorithm": "layered", "elk.direction": "DOWN" if down else "RIGHT",
+        "elk.hierarchyHandling": "INCLUDE_CHILDREN", "elk.edgeRouting": "ORTHOGONAL", **spacing,
+        "elk.spacing.edgeNode": "24", "elk.spacing.edgeEdge": "16", "elk.spacing.edgeLabel": "6",
+        "elk.spacing.labelNode": "6", "elk.layered.nodePlacement.strategy": placement,
+        "elk.layered.thoroughness": "20", "elk.layered.considerModelOrder.strategy": order,
+        "elk.json.shapeCoords": "ROOT", "elk.json.edgeCoords": "ROOT",
+        "elk.padding": "[top=0,left=0,bottom=0,right=0]"},
+        "children": [elk_node(i) for i in top], "edges": edges}
 
 
 def _run(graphs: list[dict]) -> list[dict]:
@@ -172,14 +150,15 @@ def _run(graphs: list[dict]) -> list[dict]:
     return json.loads(run.stdout)
 
 
-def _parse(d: Diagram, out: dict) -> Layout:
-    group_ids = {g.id for g in d.groups}
+def _parse(d: Architecture, out: dict, t: Theme) -> Layout | None:
+    if "error" in out:
+        return None
+    gids = {g.id for g in d.groups}
     nodes, groups = {}, {}
 
     def walk(n: dict) -> None:
         for c in n.get("children", []):
-            b = Box(c["x"], c["y"], c["width"], c["height"])
-            (groups if c["id"] in group_ids else nodes)[c["id"]] = b
+            (groups if c["id"] in gids else nodes)[c["id"]] = Box(c["x"], c["y"], c["width"], c["height"])
             walk(c)
     walk(out)
 
@@ -188,70 +167,397 @@ def _parse(d: Diagram, out: dict) -> Layout:
         for c in n.get("children", []):
             yield from all_edges(c)
 
-    edges = []
+    paths: dict[int, EdgePath] = {}
     for ed in all_edges(out):
         k = int(ed["id"][1:])
         e = d.edges[k]
-        pts: list[tuple[float, float]] = []
+        pts = []
         for s in ed.get("sections", []):
             pts.append((s["startPoint"]["x"], s["startPoint"]["y"]))
             pts += [(b["x"], b["y"]) for b in s.get("bendPoints", [])]
             pts.append((s["endPoint"]["x"], s["endPoint"]["y"]))
-        lb = None
+        at = None
         if ed.get("labels") and "x" in ed["labels"][0]:
-            l = ed["labels"][0]
-            lb = Box(l["x"], l["y"], l["width"], l["height"])
-        edges.append((k, EdgePath(e.src, e.dst, pts, e.label, lb, e.style)))
-    paths = [ep for _, ep in sorted(edges, key=lambda t: t[0])]
-    L = Layout(nodes, groups, paths, out["width"], out["height"])
+            lb = ed["labels"][0]
+            at = (lb["x"] + lb["width"] / 2, lb["y"] + lb["height"] / 2)
+        paths[k] = EdgePath(e.src, e.dst, pts, e.label, at, e.style)
+    if len(paths) != len(d.edges) or any(len(p.points) < 2 for p in paths.values()):
+        return None  # ELK dropped an edge: not a valid layout
+    L = Layout(nodes, groups, [paths[k] for k in range(len(d.edges))], out["width"], out["height"])
+    return _finish(L, d, t)
+
+
+def _finish(L: Layout, d: Architecture, t: Theme) -> Layout:
+    by_id = {n.id: n for n in d.nodes}
+    L.label_boxes = {i: node_frame(by_id[i], b, t) for i, b in L.nodes.items()}
+    L.crossings = crossings(L.edges)
+    L.bends = sum(max(0, len(p.points) - 2) for p in L.edges)
+    return L
+
+
+# ---------------------------------------------------------------- lanes
+def _descendants(gid: str, groups: dict[str, Group]) -> set[str]:
+    out = set()
+    for c in groups[gid].children:
+        out.add(c)
+        if c in groups:
+            out |= _descendants(c, groups)
+    return out
+
+
+def _lane_parent(d: Architecture) -> Group | None:
+    gids = {g.id for g in d.groups}
+    for g in d.groups:
+        if len(g.children) >= 2 and all(c in gids for c in g.children):
+            return g
+    return None
+
+
+def _sub(d: Architecture, members: set[str]) -> Architecture:
+    return Architecture(
+        nodes=[n for n in d.nodes if n.id in members],
+        groups=[g for g in d.groups if g.id in members],
+        edges=[e for e in d.edges if e.src in members and e.dst in members],
+        direction="right")
+
+
+def _best_flat(d: Architecture, t: Theme) -> Layout:
+    """The tidiest flat ELK layout of a (sub)graph."""
+    if not d.edges:  # nothing to order by: a single row
+        x, nodes = 0.0, {}
+        for n in d.nodes:
+            w = max(t.icon_size, label_size(n, t)[0]) if n.icon else box_size(n, t)[0]
+            h = t.icon_size if n.icon else box_size(n, t)[1]
+            nodes[n.id] = Box(x + (w - h) / 2 if n.icon else x, 0, h if n.icon else w, h)
+            x += w + 50
+        L = Layout(nodes, {}, [], max(x - 50, 1), max((node_frame(n, nodes[n.id], t).h for n in d.nodes), default=1))
+        return _finish(L, d, t)
+    cands = [(lg, ng, o, p) for lg, ng in SPACINGS for o in ORDERS for p in PLACEMENTS]
+    outs = _run([_elk_graph(d, t, *c) for c in cands])
+    layouts = [L for L in (_parse(d, o, t) for o in outs) if L]
+    if not layouts:
+        raise RuntimeError("ELK could not lay out part of this diagram")
+    return min(layouts, key=lambda L: (L.crossings, L.bends, L.width * L.height))
+
+
+def _move(coll: dict, dx: float, dy: float) -> None:
+    for k, b in coll.items():
+        coll[k] = Box(b.x + dx, b.y + dy, b.w, b.h)
+
+
+def _move_paths(paths, dx: float, dy: float) -> None:
+    for p in paths:
+        p.points = [(x + dx, y + dy) for x, y in p.points]
+        if p.label_at:
+            p.label_at = (p.label_at[0] + dx, p.label_at[1] + dy)
+
+
+def lanes(d: Architecture, t: Theme) -> Layout | None:
+    P = _lane_parent(d)
+    if not P:
+        return None
+    groups = {g.id: g for g in d.groups}
+    parent_of = {c: g.id for g in d.groups for c in g.children}
+    index = {id(e): k for k, e in enumerate(d.edges)}
+    by_id = {n.id: n for n in d.nodes}
+
+    nodes: dict[str, Box] = {}
+    gbox: dict[str, Box] = {}
+    frames: dict[str, Box] = {}
+    edges: dict[int, EdgePath] = {}
+
+    def take(L: Layout, members: set[str]) -> None:
+        nodes.update(L.nodes)
+        gbox.update(L.groups)
+        frames.update(L.label_boxes)
+        inner = [e for e in d.edges if e.src in members and e.dst in members]
+        for e, path in zip(inner, L.edges):
+            edges[index[id(e)]] = path
+
+    # 1. each lane on its own, left to right; all lanes share one width
+    lane_ls = [(lid, _best_flat(_sub(d, _descendants(lid, groups)), t)) for lid in P.children]
+    lane_w = max(L.width for _, L in lane_ls) + 2 * PAD
+    y = GROUP_HEAD
+    lane_rows = []
+    for lid, L in lane_ls:
+        dx = PAD + PAD + (lane_w - 2 * PAD - L.width) / 2  # centre each lane's content in its band
+        _move(L.nodes, dx, y + GROUP_HEAD); _move(L.groups, dx, y + GROUP_HEAD); _move(L.label_boxes, dx, y + GROUP_HEAD)
+        _move_paths(L.edges, dx, y + GROUP_HEAD)
+        take(L, _descendants(lid, groups))
+        gbox[lid] = Box(PAD, y, lane_w, L.height + GROUP_HEAD + PAD)
+        lane_rows.append(lid)
+        y = gbox[lid].bottom + LANE_GAP
+    gbox[P.id] = Box(0, 0, lane_w + 2 * PAD, y - LANE_GAP + PAD)
+
+    # 2. wrap P in its ancestors (region, cloud...)
+    top = P.id
+    while top in parent_of:
+        anc = parent_of[top]
+        if len(groups[anc].children) != 1:
+            return None  # other things beside the lanes: leave this case to the flat layout
+        for coll in (nodes, gbox, frames):
+            _move(coll, PAD, GROUP_HEAD)
+        _move_paths(edges.values(), PAD, GROUP_HEAD)
+        inner = gbox[top]
+        gbox[anc] = Box(0, 0, inner.w + 2 * PAD, inner.h + GROUP_HEAD + PAD)
+        top = anc
+
+    # 3. actors outside the cloud: pure sources on the left, everything else on the right
+    inside = _descendants(top, groups) | {top}
+    outside = [i for i in [g.id for g in d.groups] + [n.id for n in d.nodes] if i not in inside and i not in parent_of]
+
+    def members(i: str) -> set[str]:
+        return (_descendants(i, groups) | {i}) if i in groups else {i}
+
+    touching = {i: [e for e in d.edges if (e.src in members(i)) != (e.dst in members(i))] for i in outside}
+    left = [i for i in outside if touching[i] and all(e.src in members(i) for e in touching[i])]
+    right = [i for i in outside if i not in left]
+    subs = {i: _best_flat(_sub(d, _descendants(i, groups)), t) for i in outside if i in groups}
+
+    def size(i: str) -> tuple[float, float]:
+        if i in groups:
+            return subs[i].width + 2 * PAD, subs[i].height + GROUP_HEAD + PAD
+        n = by_id[i]
+        if n.icon:
+            lw, lh = label_size(n, t)
+            return max(t.icon_size, lw), t.icon_size + 6 + lh
+        return box_size(n, t)
+
+    left_w = max([size(i)[0] for i in left] or [0])
+    ox = left_w + SIDE_GAP if left else 0
+    for coll in (nodes, gbox, frames):
+        _move(coll, ox, 0)
+    _move_paths(edges.values(), ox, 0)
+    T = gbox[top]
+
+    def partner_y(i: str) -> float:
+        ys = []
+        for e in touching[i]:
+            other = e.dst if e.src in members(i) else e.src
+            if other in nodes:
+                ys.append(nodes[other].y + nodes[other].h / 2)
+        return sum(ys) / len(ys) if ys else T.y + T.h / 2
+
+    for side, x0 in ((left, 0.0), (right, T.right + SIDE_GAP)):
+        floor = 0.0
+        for i in sorted(side, key=partner_y):
+            w, h = size(i)
+            if i in groups:
+                yy = max(floor, partner_y(i) - GROUP_HEAD - t.icon_size / 2)
+                gbox[i] = Box(x0, yy, w, h)
+                L = subs[i]
+                for coll in (L.nodes, L.groups, L.label_boxes):
+                    _move(coll, x0 + PAD, yy + GROUP_HEAD)
+                _move_paths(L.edges, x0 + PAD, yy + GROUP_HEAD)
+                take(L, _descendants(i, groups))
+            else:
+                n = by_id[i]
+                yy = max(floor, partner_y(i) - (t.icon_size if n.icon else h) / 2)
+                if n.icon:
+                    nodes[i] = Box(x0 + w / 2 - t.icon_size / 2, yy, t.icon_size, t.icon_size)
+                    frames[i] = node_frame(n, nodes[i], t)
+                else:
+                    nodes[i] = frames[i] = Box(x0, yy, w, h)
+            floor = yy + h + 30
+
+    # 4. route every edge between lanes or across the cloud's edge
+    lane_of = {}
+    for lid in lane_rows:
+        for m in _descendants(lid, groups):
+            lane_of[m] = lid
+    router = Router(nodes, frames, {l: gbox[l] for l in lane_rows}, lane_of, T)
+    for k, e in enumerate(d.edges):
+        if k not in edges:
+            edges[k] = router.route(e)
+    paths = [edges[k] for k in range(len(d.edges))]
+    router.spread(paths)
+    everything = list(gbox.values()) + list(frames.values())
+    min_y = min(b.y for b in everything)
+    if min_y < 0:  # an outside actor sat above the cloud: move everything down
+        for coll in (nodes, gbox, frames):
+            _move(coll, 0, -min_y)
+        _move_paths(paths, 0, -min_y)
+        everything = list(gbox.values()) + list(frames.values())
+    L = Layout(nodes, gbox, paths, max(b.right for b in everything), max(b.bottom for b in everything), strategy="lanes")
+    L.label_boxes = frames
     L.crossings = crossings(paths)
     L.bends = sum(max(0, len(p.points) - 2) for p in paths)
     return L
 
 
+class Router:
+    """Routes the edges ELK didn't: between lanes, and across the cloud's edge.
+
+    Lanes flow left to right, so an edge between lanes runs vertically: out of
+    the side of the source that faces the other lane, through the gutter
+    between them, into the facing side of the target. An edge to an actor
+    outside the cloud leaves sideways and runs along the inside bottom of its
+    lane to the cloud's edge. Every vertical run is checked against the nodes
+    it would cross and stepped aside into a free column when blocked.
+    """
+
+    def __init__(self, nodes: dict[str, Box], frames: dict[str, Box], lanes: dict[str, Box],
+                 lane_of: dict[str, str], cloud: Box) -> None:
+        self.nodes, self.frames, self.lanes, self.lane_of, self.cloud = nodes, frames, lanes, lane_of, cloud
+
+    def _blocked_v(self, x: float, y1: float, y2: float, skip: set[str]) -> bool:
+        lo, hi = min(y1, y2), max(y1, y2)
+        return any(f.y < hi and f.bottom > lo and f.x - 8 < x < f.right + 8
+                   for i, f in self.frames.items() if i not in skip)
+
+    def _blocked_h(self, x1: float, x2: float, y: float, skip: set[str]) -> bool:
+        lo, hi = min(x1, x2), max(x1, x2)
+        return any(f.x < hi and f.right > lo and f.y - 8 < y < f.bottom + 8
+                   for i, f in self.frames.items() if i not in skip)
+
+    def _free_col(self, b: Box, side: int) -> float:
+        """A free column just right (side=1) or left (side=-1) of a node."""
+        f = self.frames
+        mid = b.y + b.h / 2
+        near = [o for o in f.values() if o.y - 80 < mid < o.bottom + 80]
+        if side > 0:
+            nxt = [o.x for o in near if o.x > b.right + 4]
+            return (b.right + min(nxt)) / 2 if nxt else b.right + 30
+        prv = [o.right for o in near if o.right < b.x - 4]
+        return (b.x + max(prv)) / 2 if prv else b.x - 30
+
+    def route(self, e) -> EdgePath:
+        A, B = self.nodes[e.src], self.nodes[e.dst]
+        FA, FB = self.frames[e.src], self.frames[e.dst]
+        la, lb = self.lane_of.get(e.src), self.lane_of.get(e.dst)
+        skip = {e.src, e.dst}
+        ax, ay, bx, by = A.x + A.w / 2, A.y + A.h / 2, B.x + B.w / 2, B.y + B.h / 2
+
+        if la and lb and la != lb:
+            down = self.lanes[lb].y > self.lanes[la].y
+            upper, lower = (self.lanes[la], self.lanes[lb]) if down else (self.lanes[lb], self.lanes[la])
+            row = (upper.bottom + lower.y) / 2
+            # leave A on the side facing B's lane (below its label when going down)
+            start = (ax, FA.bottom) if down else (ax, A.y)
+            end = (bx, B.y) if down else (bx, FB.bottom)
+            pts = [start]
+            if self._blocked_v(ax, start[1], row, skip):
+                c = self._free_col(A, 1 if bx >= ax else -1)
+                pts = [(A.right if c > ax else A.x, ay), (c, ay), (c, row)]
+            else:
+                pts.append((ax, row))
+            if self._blocked_v(bx, row, end[1], skip):
+                # the left side takes the lane's own flow, so come in from the right
+                c = self._free_col(B, 1)
+                pts += [(c, row), (c, by), (B.right, by)]
+            else:
+                pts += [(bx, row), end]
+        elif B.x >= self.cloud.right or A.right <= self.cloud.x or not la or not lb:
+            # across the cloud's edge
+            if not self._blocked_h(A.right, B.x, ay, skip) and abs(ay - by) < 2:
+                pts = [(A.right, ay), (B.x, by)]
+            elif B.x >= self.cloud.right and la:
+                lane = self.lanes[la]
+                c = self._free_col(A, 1)
+                floor = lane.bottom - PAD / 2
+                xr = (self.cloud.right + B.x) / 2
+                pts = [(A.right, ay), (c, ay), (c, floor), (xr, floor), (xr, by), (B.x, by)]
+            else:
+                c = (A.right + B.x) / 2 if A.right < B.x else self._free_col(B, -1)
+                pts = [(A.right, ay), (c, ay), (c, by), (B.x, by)]
+        else:
+            c = self._free_col(A, 1)
+            pts = [(A.right, ay), (c, ay), (c, by), (B.x, by)]
+
+        # drop zero-length steps
+        clean = [pts[0]]
+        for q in pts[1:]:
+            if abs(q[0] - clean[-1][0]) > 0.5 or abs(q[1] - clean[-1][1]) > 0.5:
+                clean.append(q)
+        return EdgePath(e.src, e.dst, clean, e.label, None, e.style)
+
+    def spread(self, paths: list[EdgePath]) -> None:
+        """Edges that share a node side or a corridor each get their own track,
+        ordered so they don't cross each other on the way in."""
+        def side_key(p: EdgePath, end: int) -> tuple | None:
+            if len(p.points) < 2:
+                return None
+            (x1, y1), (x2, y2) = (p.points[0], p.points[1]) if end == 0 else (p.points[-1], p.points[-2])
+            node = p.src if end == 0 else p.dst
+            if abs(x1 - x2) < 0.5:
+                return (node, "v", round(y1))
+            return (node, "h", round(x1))
+
+        buckets: dict = {}
+        for p in paths:
+            for end in (0, -1):
+                k = side_key(p, end)
+                if k:
+                    buckets.setdefault(k, []).append((p, end))
+        for (node, axis, _), items in buckets.items():
+            if len(items) < 2:
+                continue
+            # order by where each edge is heading, so neighbours don't cross
+            def heading(it):
+                p, end = it
+                far = p.points[-1] if end == 0 else p.points[0]
+                return far[0] if axis == "v" else far[1]
+            items.sort(key=heading)
+            step = 12
+            for j, (p, end) in enumerate(items):
+                off = (j - (len(items) - 1) / 2) * step
+                a, b = (0, 1) if end == 0 else (-1, -2)
+                (x1, y1), (x2, y2) = p.points[a], p.points[b]
+                if axis == "v":
+                    p.points[a], p.points[b] = (x1 + off, y1), (x2 + off, y2)
+                else:
+                    p.points[a], p.points[b] = (x1, y1 + off), (x2, y2 + off)
+
+        rows: dict = {}
+        for p in paths:
+            for i in range(1, len(p.points) - 2):
+                (x1, y1), (x2, y2) = p.points[i], p.points[i + 1]
+                if abs(y1 - y2) < 0.5 and abs(x1 - x2) > 0.5:
+                    rows.setdefault(round(y1), []).append((p, i))
+        for _, items in rows.items():
+            if len(items) < 2:
+                continue
+            items.sort(key=lambda it: min(it[0].points[it[1]][0], it[0].points[it[1] + 1][0]))
+            for j, (p, i) in enumerate(items):
+                off = (j - (len(items) - 1) / 2) * 12
+                (x1, y1), (x2, y2) = p.points[i], p.points[i + 1]
+                p.points[i], p.points[i + 1] = (x1, y1 + off), (x2, y2 + off)
+
+        for p in paths:
+            if p.label and len(p.points) > 1:
+                segs = list(zip(p.points, p.points[1:]))
+                (x1, y1), (x2, y2) = max(segs, key=lambda q: abs(q[0][0] - q[1][0]) + abs(q[0][1] - q[1][1]))
+                horiz = abs(y1 - y2) < 0.5
+                p.label_at = ((x1 + x2) / 2, (y1 + y2) / 2 - 12) if horiz else ((x1 + x2) / 2 + 8 + len(p.label) * 3.6, (y1 + y2) / 2)
+
+
+# ---------------------------------------------------------------- scoring
 def crossings(paths: list[EdgePath]) -> int:
-    """Edges crossing each other. Orthogonal segments, so a crossing is a
-    horizontal segment meeting a vertical one strictly inside both."""
-    segs = []
-    for k, p in enumerate(paths):
-        for (x1, y1), (x2, y2) in zip(p.points, p.points[1:]):
-            segs.append((k, x1, y1, x2, y2))
-    hs = [(k, min(x1, x2), max(x1, x2), y1) for k, x1, y1, x2, y2 in segs if abs(y1 - y2) < 0.5 and abs(x1 - x2) > 0.5]
-    vs = [(k, x1, min(y1, y2), max(y1, y2)) for k, x1, y1, x2, y2 in segs if abs(x1 - x2) < 0.5 and abs(y1 - y2) > 0.5]
-    n = 0
-    for kh, xa, xb, y in hs:
-        for kv, x, ya, yb in vs:
-            if kh != kv and xa + 1 < x < xb - 1 and ya + 1 < y < yb - 1:
-                n += 1
-    return n
+    segs = [(k, a, b) for k, p in enumerate(paths) for a, b in zip(p.points, p.points[1:])]
+    hs = [(k, min(a[0], b[0]), max(a[0], b[0]), a[1]) for k, a, b in segs if abs(a[1] - b[1]) < 0.5 and abs(a[0] - b[0]) > 0.5]
+    vs = [(k, a[0], min(a[1], b[1]), max(a[1], b[1])) for k, a, b in segs if abs(a[0] - b[0]) < 0.5 and abs(a[1] - b[1]) > 0.5]
+    return sum(1 for kh, xa, xb, y in hs for kv, x, ya, yb in vs
+               if kh != kv and xa + 1 < x < xb - 1 and ya + 1 < y < yb - 1)
 
 
-def scale_for(L: Layout, fit: tuple[float, float]) -> float:
-    return min(fit[0] / max(L.width, 1), fit[1] / max(L.height, 1), MAX_SCALE)
+def scale_for(L: Layout, region: tuple[float, float]) -> float:
+    return min(region[0] / max(L.width, 1), region[1] / max(L.height, 1), MAX_SCALE)
 
 
-def score(L: Layout, fit: tuple[float, float] | None) -> float:
-    """Higher is better. Legibility dominates; crossings and bends are penalties;
-    a layout that leaves most of its space empty loses a little."""
-    if fit:
-        s = scale_for(L, fit)
-        fill = (L.width * s * L.height * s) / (fit[0] * fit[1])
-    else:
-        s, fill = 1.0, 1.0
-    return s * (1 - min(0.6, 0.06 * L.crossings + 0.004 * L.bends)) * (0.85 + 0.15 * fill)
+def score(L: Layout, region: tuple[float, float]) -> float:
+    return scale_for(L, region) * (1 - min(0.6, 0.06 * L.crossings + 0.004 * L.bends))
 
 
-def layout(d: Diagram, theme: Theme, fit: tuple[float, float] | None = None) -> Layout:
-    """The best of a batch of candidate layouts for this diagram and space.
-    direction "auto" tries both left-to-right and top-to-bottom."""
+def layout(d: Architecture, t: Theme, region: tuple[float, float]) -> Layout:
+    """The best layout of this diagram for this region."""
     directions = ["right", "down"] if d.direction == "auto" else [d.direction]
-    spacings = SPACINGS if fit else SPACINGS[:1]
-    cands = [(replace(d, direction=dr), lg, ng, order, pl)
-             for dr in directions for lg, ng in spacings for order in ORDERS for pl in PLACEMENTS]
-    outs = _run([_elk_graph(dd, theme, lg, ng, order, pl) for dd, lg, ng, order, pl in cands])
-    # a layout that leaves any edge unrouted is wrong, however good it scores
-    layouts = [L for L in (_parse(dd, o) for (dd, *_), o in zip(cands, outs) if "error" not in o)
-               if all(len(e.points) >= 2 for e in L.edges)]
+    cands = [(replace(d, direction=dr), lg, ng, o, p)
+             for dr in directions for lg, ng in SPACINGS for o in ORDERS for p in PLACEMENTS]
+    outs = _run([_elk_graph(c[0], t, *c[1:]) for c in cands])
+    layouts = [L for L in (_parse(c[0], o, t) for c, o in zip(cands, outs)) if L]
+    stacked = lanes(d, t)
+    if stacked:
+        layouts.append(stacked)
     if not layouts:
-        raise RuntimeError("ELK could not lay out this diagram: " + outs[0].get("error", "unknown error"))
-    return max(layouts, key=lambda L: score(L, fit))
+        raise RuntimeError("no valid layout for this diagram")
+    return max(layouts, key=lambda L: score(L, region))

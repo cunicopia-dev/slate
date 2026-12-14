@@ -1,13 +1,16 @@
-"""The spec: a document of pages, each a set of components. Version 0 has one
-component type, `diagram`.
+"""The spec: a document of pages; each page holds one component.
 
-A bare diagram (top-level nodes/edges) is accepted and wrapped into a
-one-page document, so small diagrams stay small:
+Component types (what a page says, not how it looks):
 
-  {"title": "...", "theme": "technical",
-   "groups": [{"id": "aws", "kind": "aws.cloud", "label": "AWS", "children": ["cf", "s3"]}],
-   "nodes":  [{"id": "cf", "icon": "aws.cloudfront", "label": "CloudFront"}],
-   "edges":  [["cf", "s3", "/*"], {"from": "cf", "to": "api", "label": "/api/*", "style": "dashed"}]}
+  pillars        functional. What something is, why it exists, what you can do with it.
+                 {"type": "pillars", "items": [{"id", "title", "text", "points": [...]}]}
+  capabilities   hybrid. Each thing you can do, and the systems that make it work.
+                 {"type": "capabilities", "rows": [{"id", "title", "text",
+                   "systems": [{"icon": "aws.lambda", "label": "Solver"}]}]}
+  architecture   technical. Cloud architecture with official icons.
+                 {"type": "architecture", "nodes": [...], "groups": [...], "edges": [...]}
+
+A file without "pages" is one page; its component's fields sit at the top level.
 """
 from __future__ import annotations
 
@@ -16,6 +19,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 
+class SpecError(ValueError):
+    pass
+
+
+# ---------------------------------------------------------------- architecture
 @dataclass
 class Node:
     id: str
@@ -41,21 +49,62 @@ class Edge:
 
 
 @dataclass
-class Diagram:
+class Architecture:
     nodes: list[Node]
     groups: list[Group] = field(default_factory=list)
     edges: list[Edge] = field(default_factory=list)
-    direction: str = "right"  # right | down
-    type: str = "diagram"
+    direction: str = "right"
+    type: str = "architecture"
+
+
+# ---------------------------------------------------------------- pillars
+@dataclass
+class Pillar:
+    id: str
+    title: str
+    text: str = ""
+    points: list[str] = field(default_factory=list)
+
+
+@dataclass
+class Pillars:
+    items: list[Pillar]
+    type: str = "pillars"
+
+
+# ---------------------------------------------------------------- capabilities
+@dataclass
+class System:
+    icon: str
+    label: str
+
+
+@dataclass
+class Capability:
+    id: str
+    title: str
+    text: str = ""
+    systems: list[System] = field(default_factory=list)
+
+
+@dataclass
+class Capabilities:
+    rows: list[Capability]
+    left: str = "What you can do"
+    right: str = "What makes it work"
+    type: str = "capabilities"
+
+
+Component = Architecture | Pillars | Capabilities
 
 
 @dataclass
 class Page:
     title: str | None
     subtitle: str | None
-    components: list[Diagram]
-    size: str | None = None          # see frame.py; default 1920x1080
-    steps: list = field(default_factory=list)  # "text" or {"text", "at": "node" | "a>b"}
+    component: Component
+    size: str | None = None
+    steps: list = field(default_factory=list)  # "text" or {"text", "at": id | "a>b"}
 
 
 @dataclass
@@ -65,34 +114,18 @@ class Doc:
     pages: list[Page]
 
 
-class SpecError(ValueError):
-    pass
-
-
 def _edge(e) -> Edge:
     if isinstance(e, list):
         return Edge(e[0], e[1], e[2] if len(e) > 2 else None)
     return Edge(e["from"], e["to"], e.get("label"), e.get("style", "solid"))
 
 
-def _diagram(d: dict) -> Diagram:
-    dg = Diagram(
-        nodes=[Node(n["id"], n.get("label", n["id"]), n.get("icon"), n.get("sublabel")) for n in d.get("nodes", [])],
-        groups=[Group(g["id"], g.get("label", ""), g.get("kind", "generic"), g.get("children", [])) for g in d.get("groups", [])],
-        edges=[_edge(e) for e in d.get("edges", [])],
-        direction=d.get("direction", "right"),
-    )
-    check(dg)
-    return dg
-
-
-def check(d: Diagram) -> None:
+def _check_architecture(d: Architecture) -> None:
     ids = [n.id for n in d.nodes] + [g.id for g in d.groups]
     dupes = {i for i in ids if ids.count(i) > 1}
     if dupes:
         raise SpecError(f"duplicate ids: {sorted(dupes)}")
-    known = set(ids)
-    parent: dict[str, str] = {}
+    known, parent = set(ids), {}
     for g in d.groups:
         for c in g.children:
             if c not in known:
@@ -106,11 +139,32 @@ def check(d: Diagram) -> None:
                 raise SpecError(f"edge {e.src} -> {e.dst}: unknown '{end}'")
 
 
+def component(c: dict) -> Component:
+    kind = c.get("type") or ("pillars" if "items" in c else "capabilities" if "rows" in c else "architecture")
+    if kind == "pillars":
+        return Pillars([Pillar(i.get("id", f"p{k + 1}"), i["title"], i.get("text", ""), i.get("points", []))
+                        for k, i in enumerate(c["items"])])
+    if kind == "capabilities":
+        return Capabilities([Capability(r.get("id", f"c{k + 1}"), r["title"], r.get("text", ""),
+                                        [System(s["icon"], s["label"]) for s in r.get("systems", [])])
+                             for k, r in enumerate(c["rows"])],
+                            c.get("left", "What you can do"), c.get("right", "What makes it work"))
+    if kind == "architecture":
+        d = Architecture(
+            nodes=[Node(n["id"], n.get("label", n["id"]), n.get("icon"), n.get("sublabel")) for n in c.get("nodes", [])],
+            groups=[Group(g["id"], g.get("label", ""), g.get("kind", "generic"), g.get("children", [])) for g in c.get("groups", [])],
+            edges=[_edge(e) for e in c.get("edges", [])],
+            direction=c.get("direction", "right"))
+        _check_architecture(d)
+        return d
+    raise SpecError(f"unknown component type '{kind}'; use pillars, capabilities or architecture")
+
+
 def load(src: str | Path | dict) -> Doc:
     d = src if isinstance(src, dict) else json.loads(Path(src).read_text())
-    if "pages" in d:
-        pages = [Page(p.get("title"), p.get("subtitle"), [_diagram(c) for c in p.get("components", [])],
-                      p.get("size", d.get("size")), p.get("steps", [])) for p in d["pages"]]
-    else:
-        pages = [Page(d.get("title"), d.get("subtitle"), [_diagram(d)], d.get("size"), d.get("steps", []))]
-    return Doc(d.get("title", "Untitled"), d.get("theme", "technical"), pages)
+    raw_pages = d["pages"] if "pages" in d else [d]
+    pages = []
+    for p in raw_pages:
+        c = p.get("component", p)
+        pages.append(Page(p.get("title"), p.get("subtitle"), component(c), p.get("size", d.get("size")), p.get("steps", [])))
+    return Doc(d.get("title", "Untitled"), d.get("theme", "enterprise"), pages)

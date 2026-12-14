@@ -1,13 +1,10 @@
-"""Renderers turn a laid-out page into a file. Each one draws every component type."""
+"""Renderers draw a Scene. They know shapes, not components."""
 from __future__ import annotations
 
 import base64
 from functools import lru_cache
 
 from ..catalog import resolve
-
-MARGIN = 32
-HEADER = 64  # title + subtitle band when a page has a title
 
 
 @lru_cache(maxsize=512)

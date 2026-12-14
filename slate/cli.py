@@ -1,7 +1,10 @@
 """slate command line.
 
-  slate render spec.json [-o out/] [--theme technical|functional|hybrid] [--format drawio,svg,png]
+  slate render deck.json [-o out/] [--format drawio,svg,png]
   slate icons lambda          search the icon catalog
+
+render writes one .drawio (a tab per page) plus an SVG and PNG per page, and
+reports how each page came out so you can judge it before showing anyone.
 """
 from __future__ import annotations
 
@@ -10,38 +13,37 @@ import sys
 from pathlib import Path
 
 from . import catalog, spec
+from .compose import page_scene
 from .render import drawio, svg
+from .themes import THEMES
 
 
 def render(a) -> None:
     doc = spec.load(a.spec)
+    t = THEMES[doc.theme]
     out = Path(a.out or Path(a.spec).parent)
     out.mkdir(parents=True, exist_ok=True)
-    stem = Path(a.spec).stem + (f".{a.theme}" if a.theme else "")
+    stem = Path(a.spec).stem
     fmts = set(a.format.split(","))
-    # report how well each page laid out, so a person or a skill can judge it
-    from . import frame, layout as lay
-    from .themes import THEMES
-    t = THEMES[a.theme or doc.theme]
-    for i, p in enumerate(doc.pages, 1):
-        fit = frame.diagram_space(p)
-        L = lay.layout(p.components[0], t, fit)
-        sc = lay.scale_for(L, fit) if fit else 1.0
-        warn = "  (small: cut or split the diagram)" if sc < 0.75 else ""
-        print(f"page {i}: drawn at {sc:.2f}x, {L.crossings} crossings, {L.bends} bends{warn}")
+    scenes = [page_scene(p, t) for p in doc.pages]
+    for i, (p, sc) in enumerate(zip(doc.pages, scenes), 1):
+        note = ", ".join(f"{k} {v}" for k, v in sc.stats.items())
+        small = sc.stats.get("scale", 1) < 0.75 or sc.stats.get("type scale", 1) < 0.8
+        print(f"page {i} ({p.component.type}): {note}" + ("  <- too small for a slide: cut or split" if small else ""))
     if "drawio" in fmts:
-        (out / f"{stem}.drawio").write_text(drawio.render(doc, a.theme))
+        pages = "".join(drawio.draw(sc, t.font, p.title or f"Page {i + 1}", i)
+                        for i, (p, sc) in enumerate(zip(doc.pages, scenes)))
+        (out / f"{stem}.drawio").write_text(f'<mxfile host="slate" version="0.2">{pages}</mxfile>')
         print(out / f"{stem}.drawio")
-    if fmts & {"svg", "png"}:
-        for i, s in enumerate(svg.render(doc, a.theme)):
-            name = stem if len(doc.pages) == 1 else f"{stem}.{i + 1}"
-            if "svg" in fmts:
-                (out / f"{name}.svg").write_text(s)
-                print(out / f"{name}.svg")
-            if "png" in fmts:
-                import cairosvg
-                cairosvg.svg2png(bytestring=s.encode(), write_to=str(out / f"{name}.png"), scale=2)
-                print(out / f"{name}.png")
+    for i, sc in enumerate(scenes, 1):
+        name = stem if len(scenes) == 1 else f"{stem}.{i}"
+        s = svg.draw(sc, t.font)
+        if "svg" in fmts:
+            (out / f"{name}.svg").write_text(s)
+        if "png" in fmts:
+            import cairosvg
+            cairosvg.svg2png(bytestring=s.encode(), write_to=str(out / f"{name}.png"), scale=1)
+            print(out / f"{name}.png")
 
 
 def main(argv=None) -> None:
@@ -50,7 +52,6 @@ def main(argv=None) -> None:
     r = sub.add_parser("render")
     r.add_argument("spec")
     r.add_argument("-o", "--out")
-    r.add_argument("--theme")
     r.add_argument("--format", default="drawio,svg,png")
     i = sub.add_parser("icons")
     i.add_argument("term")
@@ -58,7 +59,7 @@ def main(argv=None) -> None:
     if a.cmd == "render":
         try:
             render(a)
-        except (spec.SpecError, KeyError) as e:
+        except (spec.SpecError, KeyError, ValueError) as e:
             sys.exit(f"slate: {e}")
     else:
         print("\n".join(catalog.search(a.term)[:40]))

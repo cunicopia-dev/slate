@@ -1,140 +1,82 @@
-"""draw.io renderer: a native, editable .drawio file. Groups are real containers
-(move a group and its contents move with it); icons are embedded, so the file
-opens the same anywhere, offline, without draw.io's own shape libraries."""
+"""draw.io renderer: draws a Scene as native, editable cells. Rects with ids
+are real containers (move one and its contents follow); lines between ids are
+real connectors; icons are embedded, so the file works offline."""
 from __future__ import annotations
 
 from html import escape
 from xml.sax.saxutils import quoteattr
 
-from ..layout import Box, layout
-from ..spec import Doc, Page
-from ..themes import THEMES, Theme
-from ..frame import BADGE_R, MARGIN, STEP_FONT, STEP_LINE, diagram_space, frame
+from ..scene import Badge, Icon, Line, Rect, Scene, Text
 from . import icon_b64
 
 
-class Cells:
-    def __init__(self) -> None:
-        self.xml: list[str] = ['<mxCell id="0"/>', '<mxCell id="1" parent="0"/>']
-        self.n = 0
-
-    def new_id(self) -> str:
-        self.n += 1
-        return f"c{self.n}"
-
-    def vertex(self, value: str, style: str, b: Box, parent: str = "1", cid: str | None = None) -> str:
-        cid = cid or self.new_id()
-        self.xml.append(f'<mxCell id={quoteattr(cid)} value={quoteattr(value)} style={quoteattr(style)} '
-                        f'vertex="1" parent={quoteattr(parent)}><mxGeometry x="{b.x:.1f}" y="{b.y:.1f}" '
-                        f'width="{b.w:.1f}" height="{b.h:.1f}" as="geometry"/></mxCell>')
-        return cid
-
-    def edge(self, value: str, style: str, src: str, dst: str, points: list[tuple[float, float]]) -> None:
-        pts = "".join(f'<mxPoint x="{x:.1f}" y="{y:.1f}"/>' for x, y in points)
-        arr = f'<Array as="points">{pts}</Array>' if pts else ""
-        self.xml.append(f'<mxCell id={quoteattr(self.new_id())} value={quoteattr(value)} style={quoteattr(style)} '
-                        f'edge="1" parent="1" source={quoteattr(src)} target={quoteattr(dst)}>'
-                        f'<mxGeometry relative="1" as="geometry">{arr}</mxGeometry></mxCell>')
-
-
-def _img(icon: str) -> str:
-    return f"shape=image;image=data:image/svg+xml,{icon_b64(icon)};imageAspect=1;aspect=fixed;"
-
-
-def _label(label: str, sub: str | None, sub_color: str, sub_size: int = 11) -> str:
-    v = f"<b>{escape(label)}</b>"
+def _label(label, sub, size, sub_size, color, sub_color) -> str:
+    v = f'<b><font style="font-size:{size:.0f}px" color="{color}">{escape(label)}</font></b>'
     if sub:
-        v += f'<br><font style="font-size:{sub_size}px" color="{sub_color}">{escape(sub)}</font>'
+        v += f'<br><font style="font-size:{sub_size:.0f}px" color="{sub_color}">{escape(sub)}</font>'
     return v
 
 
-def page_xml(p: Page, t: Theme, index: int) -> str:
-    d = p.components[0]
-    L = layout(d, t, diagram_space(p))
-    f = frame(p, L)
-    k = f.scale
-    fs = lambda size: max(8, round(size * k))  # noqa: E731  font sizes follow the diagram's scale
-    c = Cells()
-    font = t.font.split(",")[0]
-    if p.title:
-        c.vertex(f"<b>{escape(p.title)}</b>" + (f'<br><font style="font-size:{f.subtitle_size}px" color="{t.muted}">{escape(p.subtitle)}</font>' if p.subtitle else ""),
-                 f"text;html=1;align=left;verticalAlign=top;fontSize={f.title_size};fontColor={t.title};fontFamily={font};",
-                 Box(MARGIN, f.title_y - 8, f.area.w, f.title_size + 40))
+def draw(sc: Scene, font: str, name: str, index: int) -> str:
+    font = font.split(",")[0]
+    cells = ['<mxCell id="0"/>', '<mxCell id="1" parent="0"/>']
+    pos: dict[str, tuple[float, float]] = {}   # absolute top-left of each container
+    n = 0
 
-    parent_of = {ch: g.id for g in d.groups for ch in g.children}
-    abs_box = {i: f.box(b) for i, b in {**L.groups, **L.nodes}.items()}
+    def cid(want: str | None) -> str:
+        nonlocal n
+        n += 1
+        return want or f"c{n}"
 
-    def rel(i: str) -> tuple[str, Box]:
-        b = abs_box[i]
-        par = parent_of.get(i)
-        if par:
-            pb = abs_box[par]
-            return par, Box(b.x - pb.x, b.y - pb.y, b.w, b.h)
-        return "1", b
+    def vertex(value: str, style: str, x, y, w, h, parent: str | None, want: str | None = None) -> str:
+        i = cid(want)
+        px, py = pos.get(parent, (0, 0)) if parent else (0, 0)
+        par = parent if parent in pos else "1"
+        if par == "1":
+            px = py = 0
+        cells.append(f'<mxCell id={quoteattr(i)} value={quoteattr(value)} style={quoteattr(style)} vertex="1" '
+                     f'parent={quoteattr(par)}><mxGeometry x="{x - px:.1f}" y="{y - py:.1f}" width="{w:.1f}" '
+                     f'height="{h:.1f}" as="geometry"/></mxCell>')
+        if want:
+            pos[want] = (x, y)
+        return i
 
-    def depth(i: str) -> int:
-        return 0 if i not in parent_of else 1 + depth(parent_of[i])
-    for g in sorted(d.groups, key=lambda g: depth(g.id)):
-        st = t.group(g.kind)
-        par, b = rel(g.id)
-        icon = 28 * k
-        style = (f"rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;"
-                 f"fillColor={st.fill};strokeColor={st.stroke};dashed={int(st.dashed)};"
-                 f"verticalAlign=top;align=left;spacingLeft={round(icon + 8) if st.icon else 12};spacingTop={round(4 * k)};"
-                 f"fontStyle=1;fontSize={fs(13)};fontColor={t.text};fontFamily={font};")
-        c.vertex(escape(g.label), style, b, par, cid=g.id)
-        if st.icon:
-            c.vertex("", _img(st.icon) + "connectable=0;", Box(0, 0, icon, icon), g.id)
-
-    for n in d.nodes:
-        par, b = rel(n.id)
-        if t.node_mode == "icon" and n.icon:
-            style = (_img(n.icon) + f"verticalLabelPosition=bottom;labelPosition=center;verticalAlign=top;"
-                     f"align=center;html=1;fontSize={fs(t.label_size)};fontColor={t.text};fontFamily={font};spacingTop=-2;")
-            s_ = t.icon_size * k  # in top-to-bottom flow the box also holds the label: centre the icon
-            c.vertex(_label(n.label, n.sublabel, t.muted, fs(t.sub_size)), style,
-                     Box(b.x + (b.w - s_) / 2, b.y, s_, s_), par, cid=n.id)
-            continue
-        dark = t.node_mode == "box"
-        fill, stroke = (t.node_fill, t.node_stroke) if t.node_mode != "icon" else ("#F4F6F8", "#B4BCC8")
-        has_icon = t.node_mode == "box-icon" and n.icon
-        isz = t.icon_size * k
-        style = (f"rounded=1;arcSize={t.node_radius * 2};whiteSpace=wrap;html=1;fillColor={fill};strokeColor={stroke};"
-                 f"fontColor={'#FFFFFF' if dark else t.text};fontSize={fs(t.label_size)};fontFamily={font};"
-                 + (f"align=left;spacingLeft={round(isz + 20 * k)};" if has_icon else ""))
-        c.vertex(_label(n.label, n.sublabel, "#C9D3E0" if dark else t.muted, fs(t.sub_size)), style, b, par, cid=n.id)
-        if has_icon:
-            c.vertex("", _img(n.icon) + "connectable=0;", Box(12 * k, (b.h - isz) / 2, isz, isz), n.id)
-
-    for e in L.edges:
-        style = (f"edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor={t.edge};"
-                 f"strokeWidth=1.4;fontSize={fs(t.sub_size)};fontColor={t.muted};fontFamily={font};labelBackgroundColor={t.background};"
-                 f"dashed={int(e.style == 'dashed')};")
-        c.edge(escape(e.label or ""), style, e.src, e.dst, [f.pt(x, y) for x, y in e.points[1:-1]])
-
-    badge = (f"ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor={t.badge};strokeColor=#FFFFFF;strokeWidth=2;"
-             f"fontColor=#FFFFFF;fontStyle=1;fontSize=14;fontFamily={font};")
-    r = BADGE_R
-    if f.panel:
-        b = f.panel
-        c.vertex("", f"rounded=0;whiteSpace=wrap;html=1;fillColor={t.panel};strokeColor=none;", b)
-        for st in f.steps:
-            c.vertex(str(st.n), badge, Box(b.x + 28, st.y - 3, 2 * r, 2 * r))
-            tx = b.x + 28 + 2 * r + 14
-            c.vertex(escape(st.text), f"text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize={STEP_FONT};"
-                     f"fontColor={t.text};fontFamily={font};spacing=0;",
-                     Box(tx, st.y - 2, b.x + b.w - 28 - tx, max(1, len(st.lines)) * STEP_LINE + 4))
-    for st in f.steps:
-        if st.at:
-            c.vertex(str(st.n), badge, Box(st.at[0] - r, st.at[1] - r, 2 * r, 2 * r))
-
-    return (f'<diagram id="p{index}" name={quoteattr(p.title or f"Page {index + 1}")}>'
-            f'<mxGraphModel dx="{f.w:.0f}" dy="{f.h:.0f}" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" '
-            f'arrows="1" fold="1" page="1" pageScale="1" pageWidth="{f.w:.0f}" pageHeight="{f.h:.0f}" background="{t.background}" '
-            f'math="0" shadow="0"><root>{"".join(c.xml)}</root></mxGraphModel></diagram>')
-
-
-def render(doc: Doc, theme: str | None = None) -> str:
-    t = THEMES[theme or doc.theme]
-    pages = "".join(page_xml(p, t, i) for i, p in enumerate(doc.pages))
-    return f'<mxfile host="slate" version="0.1">{pages}</mxfile>'
+    for s in sc.shapes:
+        if isinstance(s, Rect):
+            style = (f"rounded={int(s.radius > 0)};arcSize={min(50, s.radius * 2):.0f};whiteSpace=wrap;html=1;"
+                     f"fillColor={s.fill};strokeColor={s.stroke};strokeWidth={s.stroke_w};dashed={int(s.dashed)};"
+                     f"fontFamily={font};" + ("container=1;collapsible=0;recursiveResize=0;" if s.id and not s.label else ""))
+            value = _label(s.label, s.sublabel, s.label_size, s.sub_size, s.label_color, s.sub_color) if s.label else ""
+            vertex(value, style, s.x, s.y, s.w, s.h, s.parent, s.id)
+        elif isinstance(s, Text):
+            style = (f"text;html=1;whiteSpace=wrap;align={s.align};verticalAlign=top;spacing=0;fontSize={s.size:.0f};"
+                     f"fontColor={s.color};fontStyle={int(s.bold)};fontFamily={font};")
+            vertex(escape(s.text), style, s.x, s.y, s.w, max(s.h, s.size * 1.3), s.parent)
+        elif isinstance(s, Icon):
+            style = (f"shape=image;image=data:image/svg+xml,{icon_b64(s.icon)};imageAspect=1;aspect=fixed;html=1;"
+                     f"verticalLabelPosition=bottom;labelPosition=center;verticalAlign=top;align=center;"
+                     f"fontFamily={font};spacingTop=-2;whiteSpace=wrap;")
+            value = _label(s.label, s.sublabel, s.label_size, s.sub_size, s.label_color, s.sub_color) if s.label else ""
+            vertex(value, style, s.x, s.y, s.size, s.size, s.parent, s.id)
+        elif isinstance(s, Line):
+            style = (f"edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor={s.color};strokeWidth={s.width};"
+                     f"endArrow={'block' if s.arrow else 'none'};endFill=1;dashed={int(s.dashed)};fontSize={s.label_size:.0f};"
+                     f"fontColor=#5B6577;fontFamily={font};labelBackgroundColor=#FFFFFF;")
+            attached = s.src in pos and s.dst in pos
+            ends = f' source={quoteattr(s.src)} target={quoteattr(s.dst)}' if attached else ""
+            mids = s.points[1:-1] if attached else []
+            pts = "".join(f'<mxPoint x="{x:.1f}" y="{y:.1f}"/>' for x, y in mids)
+            geo = f'<Array as="points">{pts}</Array>' if pts else ""
+            if not attached:
+                (x1, y1), (x2, y2) = s.points[0], s.points[-1]
+                geo += f'<mxPoint x="{x1:.1f}" y="{y1:.1f}" as="sourcePoint"/><mxPoint x="{x2:.1f}" y="{y2:.1f}" as="targetPoint"/>'
+            cells.append(f'<mxCell id={quoteattr(cid(None))} value={quoteattr(escape(s.label or ""))} style={quoteattr(style)} '
+                         f'edge="1" parent="1"{ends}><mxGeometry relative="1" as="geometry">{geo}</mxGeometry></mxCell>')
+        elif isinstance(s, Badge):
+            style = (f"ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor={s.color};strokeColor=#FFFFFF;strokeWidth=2;"
+                     f"fontColor=#FFFFFF;fontStyle=1;fontSize={s.r:.0f};fontFamily={font};")
+            vertex(str(s.n), style, s.x - s.r, s.y - s.r, 2 * s.r, 2 * s.r, None)
+    return (f'<diagram id="p{index}" name={quoteattr(name)}><mxGraphModel dx="{sc.w:.0f}" dy="{sc.h:.0f}" grid="0" '
+            f'gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" '
+            f'pageWidth="{sc.w:.0f}" pageHeight="{sc.h:.0f}" background="{sc.background}" math="0" shadow="0">'
+            f'<root>{"".join(cells)}</root></mxGraphModel></diagram>')

@@ -1,68 +1,62 @@
 ---
 name: slate
-description: Turn an architecture, system or process into a clean diagram with official AWS icons, rendered as an editable draw.io file plus SVG and PNG. Use when kc asks for an architecture diagram, an AWS-style diagram, a "real" version of a mermaid diagram, a capability map or a functional diagram for a client.
+description: Make slides and diagrams that look like a consultancy made them: functional pages (what something is and why), hybrid pages (what it does and what makes it work), and technical cloud architecture with official AWS icons. Renders an editable draw.io deck plus PNG and SVG per page. Use when kc asks for an architecture diagram, an AWS-style diagram, a "real" version of a mermaid diagram, an explainer slide, a capability map, or a deck about a system or product.
 ---
 
 # slate
 
 The tool lives at `/mnt/x/code/slate` (repo cunicopia-dev/slate); run it as `/mnt/x/code/slate/.venv/bin/slate`. Below, `slate` means that path.
 
-You write a JSON spec. slate lays it out and draws it. Never place coordinates or pick colours: the layout engine and the theme do that.
+You write a JSON deck. slate composes each page on a grid and lays out its component to fill the space. Never place coordinates or pick colours.
+
+## Pick the component for the question the page answers
+
+Each page holds one component. The component is what the page *says*. It is not a style.
+
+| The reader asks | Component | What it holds |
+|---|---|---|
+| What is it, why does it exist, what can I do with it? | `pillars` (functional) | 2 to 6 cards: a title, a plain sentence or two, a few points. No cloud icons. |
+| What does it do, and what makes each part work? | `capabilities` (hybrid) | One row per thing a user can do, in plain words, with the official icons of what delivers it. |
+| How is it built? | `architecture` (technical) | Cloud architecture: nodes with official icons, groups, edges. |
+
+A functional page is never cloud architecture. If you find yourself drawing services on a page meant for a client or an executive, you picked the wrong component.
+
+A good deck about a system runs functional → hybrid → technical: why it exists, what makes it work, how it's built.
 
 ## Process
 
-1. **Pick the audience, then the theme.**
-   - `technical`: engineers. Official icons, AWS group conventions, protocols on arrows.
-   - `functional`: executives and clients. No vendor icons. Boxes named for what they do ("Price ingestion"), not what they are ("Lambda").
-   - `hybrid`: the consulting middle ground. Functional names with a small service icon.
-2. **Find the icons.** Run `slate icons <term>` for each service. Use real ids only. Short aliases exist for common services (`aws.s3`, `aws.sqs`, `aws.iam`). General icons are `aws.gen.*` (users, internet, client, database).
-3. **Write the spec** to a file named for the system, in the project it describes (for example `docs/architecture.json`).
-4. **Render**: `slate render docs/architecture.json`. It writes `.drawio`, `.svg` and `.png` next to the spec. Add `--theme functional` for another view of the same spec.
-5. **Read the layout report and look at the PNG** before you show it. `render` prints, per page, the scale it was drawn at, edge crossings and bends. Below 0.75x the text is too small for a slide: cut nodes or split into two pages. Crossings above 2: reconsider grouping or edge order. Fix crowding by cutting, not by adding.
-6. **Show the PNG** and give the `.drawio` path for editing.
+1. Decide who reads it, and which questions they need answered. One page per question.
+2. For architecture and capabilities, find icons with `slate icons <term>`. Use real ids only. Aliases cover common names (`aws.s3`, `aws.sqs`, `aws.iam`); general icons are `aws.gen.*` (users, internet, client, database).
+3. Write the deck to a file in the project it describes, for example `docs/deck.json`.
+4. Render: `slate render docs/deck.json`. It writes one `.drawio` (a tab per page) and a PNG and SVG per page.
+5. Read the report it prints for each page. Architecture: the scale it was drawn at (below 0.75 is too small for a slide: cut nodes or split the page), crossings and bends. Pillars and capabilities: the type scale (below 0.8 means too much text: cut words).
+6. Look at every PNG before you show it. Fix crowding by cutting, not by adding.
+7. Show the PNGs and give the `.drawio` path for editing.
 
-## Page options
+## Page rules
 
-- `"size"`: `1920x1080` (default, a slide), `1280x720`, `4:3`, `a4`, `letter`, any `WxH`, or `auto` to fit the diagram.
-- `"steps"`: numbered notes in a gray panel on the right. Each can point at a node (`"at": "api"`) or an edge (`"at": "cf>api"`), which puts a matching numbered marker on the diagram. Use them to walk a reader through the flow in order, or to call out the parts that matter. Keep each step to one or two sentences; five steps is plenty.
-- `"direction"`: `right`, `down`, or `auto` (tries both, keeps whichever fills the page better).
-
-## Taste
-
-- One idea per diagram. Past about 12 nodes, split it into an overview and a detail.
-- Label nodes with the noun people use ("API", "Daily job"). Put the detail in `sublabel`, at most four words.
-- Label an edge only when the arrow alone is ambiguous: a path (`/api/*`), a protocol, a schedule. Most edges need no label.
-- Dashed edges mean "reads" or "optional"; solid means the main flow.
-- Groups mean containment: account, region, VPC, subnet, or one deployable unit. Don't group just to make boxes look tidy.
-- Things outside your system (users, third-party APIs) sit outside the cloud group. Use `kind: "external"`.
-- Flow runs left to right (`direction: "right"`) unless the system is a stack, then top to bottom. `auto` lets the optimizer pick.
-- Group by role, not by service type. "Serving path" and "Data refresh" tell a story; "all the Lambdas" does not.
-- The title stands alone in its own band across the full width. Nothing sits beside it.
-- The steps panel is a light note beside the diagram, only as tall as its steps. Never a heavy block.
+- The title stands alone in its own band across the full width. The subtitle is one sentence that says the page's point.
+- The component's top edge lines up with the steps panel's top edge; its left edge lines up with the title. Nothing floats in the middle.
+- `"size"`: `1920x1080` (default), `1280x720`, `4:3`, `a4`, `letter` or any `WxH`.
+- `"steps"`: numbered notes in a light panel on the right, only as tall as its steps. Each can point at something on the page (`"at": "api"`, an edge `"at": "cf>api"`, a pillar or row id) and gets a matching numbered marker there. Use them to walk a reader through the flow in order. One or two sentences each; five is plenty.
 - Keep the restrained enterprise look: no gradients, no rounded cards, no extra colours. The official icons carry the colour.
-- Density: the diagram should fill its space. If it floats in white space or comes out small, the spec has too much in it or the grouping fights the flow.
 
-## Example
+## Writing
 
-```json
-{
-  "title": "osrsatlas.com",
-  "subtitle": "Static site, one capped API, scheduled jobs.",
-  "theme": "technical",
-  "groups": [
-    { "id": "aws", "kind": "aws.cloud", "label": "AWS", "children": ["region"] },
-    { "id": "region", "kind": "aws.region", "label": "us-east-1", "children": ["cf", "site", "api"] }
-  ],
-  "nodes": [
-    { "id": "player", "icon": "aws.gen.users", "label": "Players" },
-    { "id": "cf", "icon": "aws.cloudfront", "label": "CloudFront", "sublabel": "cached" },
-    { "id": "site", "icon": "aws.s3", "label": "Site bucket" },
-    { "id": "api", "icon": "aws.lambda", "label": "API", "sublabel": "max 5 at once" }
-  ],
-  "edges": [["player", "cf"], ["cf", "site", "/*"], ["cf", "api", "/api/*"]]
-}
-```
+- Plain words a non-expert understands. "Plan a session", not "Session optimization service".
+- Pillar titles are what the reader gets, not feature names. Points are short and concrete: numbers beat adjectives.
+- Capability rows name what a user does; system labels name the job each piece does ("Solver", "Live prices"), not just the service.
+
+## Architecture rules
+
+- Group by role, not by service type. "Serving path" and "Data refresh" tell a story; "all the Lambdas" does not. When a region holds two or more role groups, slate stacks them as lanes, so the diagram grows down instead of across; edges between lanes run vertically through the gap between them.
+- Things outside your system (users, third-party APIs) sit outside the cloud group: use `kind: "external"` for groups of them.
+- Label nodes with the noun people use ("API Lambda", "Daily job"). Put detail in `sublabel`, at most four words.
+- Label an edge only when the arrow alone is ambiguous: a path (`/api/*`), a protocol, a schedule. Dashed means "reads" or "optional".
+- Past about 12 nodes, split into an overview page and a detail page.
 
 Group kinds: `aws.cloud`, `aws.account`, `aws.region`, `aws.vpc`, `aws.subnet.public`, `aws.subnet.private`, `aws.asg`, `datacenter`, `external`, `generic`.
 
-The full example is `examples/osrsatlas.json` in the slate repo.
+## Example
+
+`examples/osrsatlas.json` in the slate repo is a full three-page deck: what OSRS Atlas is (pillars), what makes it work (capabilities), how it's built (architecture with lanes and steps). Copy its shape.

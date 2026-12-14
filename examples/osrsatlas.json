@@ -1,197 +1,336 @@
 {
-  "title": "osrsatlas.com",
-  "subtitle": "Static site, one capped API, scheduled jobs. No VPC, no database server.",
-  "theme": "technical",
-  "direction": "auto",
-  "groups": [
-    {
-      "id": "aws",
-      "kind": "aws.cloud",
-      "label": "AWS",
-      "children": [
-        "region"
-      ]
-    },
-    {
-      "id": "region",
-      "kind": "aws.region",
-      "label": "us-east-1",
-      "children": [
-        "serve",
-        "refresh"
-      ]
-    },
-    {
-      "id": "serve",
-      "kind": "generic",
-      "label": "Serving path",
-      "children": [
-        "dns",
-        "cf",
-        "site",
-        "api"
-      ]
-    },
-    {
-      "id": "refresh",
-      "kind": "generic",
-      "label": "Data refresh",
-      "children": [
-        "sched",
-        "prices",
-        "daily",
-        "state"
-      ]
-    },
-    {
-      "id": "wikis",
-      "kind": "external",
-      "label": "OSRS Wiki",
-      "children": [
-        "wiki"
-      ]
-    }
-  ],
-  "nodes": [
-    {
-      "id": "player",
-      "icon": "aws.gen.users",
-      "label": "Players"
-    },
-    {
-      "id": "dns",
-      "icon": "aws.route53",
-      "label": "Route 53",
-      "sublabel": "osrsatlas.com"
-    },
-    {
-      "id": "cf",
-      "icon": "aws.cloudfront",
-      "label": "CloudFront",
-      "sublabel": "no WAF, cached"
-    },
-    {
-      "id": "site",
-      "icon": "aws.s3",
-      "label": "Site bucket",
-      "sublabel": "app, data, sprites"
-    },
-    {
-      "id": "state",
-      "icon": "aws.s3",
-      "label": "State bucket",
-      "sublabel": "history, live prices"
-    },
-    {
-      "id": "api",
-      "icon": "aws.lambda",
-      "label": "API Lambda",
-      "sublabel": "max 5 at once"
-    },
-    {
-      "id": "prices",
-      "icon": "aws.lambda",
-      "label": "Prices job",
-      "sublabel": "every 10 min"
-    },
-    {
-      "id": "daily",
-      "icon": "aws.lambda",
-      "label": "Daily job",
-      "sublabel": "00:30 UTC"
-    },
-    {
-      "id": "sched",
-      "icon": "aws.res.eventbridge-scheduler",
-      "label": "EventBridge",
-      "sublabel": "schedules"
-    },
-    {
-      "id": "wiki",
-      "icon": "aws.gen.internet",
-      "label": "Prices API",
-      "sublabel": "and item images"
-    }
-  ],
-  "edges": [
-    [
-      "player",
-      "dns"
-    ],
-    [
-      "dns",
-      "cf"
-    ],
-    [
-      "cf",
-      "site",
-      "/*"
-    ],
-    [
-      "cf",
-      "api",
-      "/api/*"
-    ],
-    {
-      "from": "api",
-      "to": "state",
-      "label": "reads prices",
-      "style": "dashed"
-    },
-    [
-      "sched",
-      "prices"
-    ],
-    [
-      "sched",
-      "daily"
-    ],
-    [
-      "prices",
-      "wiki"
-    ],
-    [
-      "daily",
-      "wiki"
-    ],
-    [
-      "prices",
-      "state"
-    ],
-    [
-      "prices",
-      "site"
-    ],
-    [
-      "daily",
-      "state"
-    ],
-    [
-      "daily",
-      "site"
-    ]
-  ],
+  "title": "OSRS Atlas",
+  "theme": "enterprise",
   "size": "1920x1080",
-  "steps": [
+  "pages": [
     {
-      "text": "Players reach osrsatlas.com through Route 53 and CloudFront.",
-      "at": "cf"
+      "title": "OSRS Atlas",
+      "subtitle": "A free companion for the Old School RuneScape economy: what to make, what to buy, and where prices are going.",
+      "component": {
+        "type": "pillars",
+        "items": [
+          {
+            "id": "pays",
+            "title": "What pays right now",
+            "text": "Tell it your cash and how long you'll play. It checks every recipe in the game against live Grand Exchange prices and shows what makes you the most.",
+            "points": [
+              "Sized to your cash, time and levels",
+              "Exactly what to buy, make and sell",
+              "Says plainly why you can't make more"
+            ]
+          },
+          {
+            "id": "item",
+            "title": "Make it or buy it",
+            "text": "For any item: is it cheap right now, is it cheaper to make yourself, and what is it worth turning into.",
+            "points": [
+              "A year of prices at a glance",
+              "Every recipe that uses it, best first"
+            ]
+          },
+          {
+            "id": "economy",
+            "title": "Where the economy is going",
+            "text": "Is your gold getting stronger or weaker? A basket of everyday items and the bond price, tracked since 2021.",
+            "points": [
+              "The biggest price moves",
+              "Which skills' products are rising or falling"
+            ]
+          },
+          {
+            "id": "open",
+            "title": "Free and open",
+            "text": "Built on the OSRS Wiki's public data and a knowledge graph of the whole game economy. No ads and no account.",
+            "points": [
+              "13,693 items and 8,061 recipes",
+              "Prices fetched once, for everyone"
+            ]
+          }
+        ]
+      }
     },
     {
-      "text": "Pages, data files and sprites come straight from the private bucket. Most visits stop here.",
-      "at": "cf>site"
+      "title": "What makes it work",
+      "subtitle": "Every feature runs on a few small, cheap pieces. Nothing runs when nobody is using it.",
+      "component": {
+        "type": "capabilities",
+        "rows": [
+          {
+            "id": "plan",
+            "title": "Plan a session",
+            "text": "Ranks every recipe for your cash, hours and levels.",
+            "systems": [
+              {
+                "icon": "aws.lambda",
+                "label": "Solver"
+              },
+              {
+                "icon": "aws.gen.database",
+                "label": "Recipe graph"
+              },
+              {
+                "icon": "aws.s3",
+                "label": "Live prices"
+              }
+            ]
+          },
+          {
+            "id": "check",
+            "title": "Check an item",
+            "text": "Price history and make-or-buy for any item.",
+            "systems": [
+              {
+                "icon": "aws.cloudfront",
+                "label": "Cached pages"
+              },
+              {
+                "icon": "aws.s3",
+                "label": "Item history"
+              },
+              {
+                "icon": "aws.lambda",
+                "label": "Solver"
+              }
+            ]
+          },
+          {
+            "id": "read",
+            "title": "Read the economy",
+            "text": "The price basket and the bond, rebuilt every night.",
+            "systems": [
+              {
+                "icon": "aws.eventbridge",
+                "label": "Nightly schedule"
+              },
+              {
+                "icon": "aws.lambda",
+                "label": "Daily job"
+              },
+              {
+                "icon": "aws.s3",
+                "label": "Economy file"
+              }
+            ]
+          },
+          {
+            "id": "fresh",
+            "title": "Always current",
+            "text": "Live prices every 10 minutes, fetched once for everyone.",
+            "systems": [
+              {
+                "icon": "aws.res.eventbridge-scheduler",
+                "label": "Every 10 minutes"
+              },
+              {
+                "icon": "aws.lambda",
+                "label": "Prices job"
+              },
+              {
+                "icon": "aws.gen.internet",
+                "label": "OSRS Wiki"
+              }
+            ]
+          }
+        ]
+      }
     },
     {
-      "text": "Only answers that depend on the player (their name, their time value) reach the API Lambda. It runs at most 5 at once.",
-      "at": "cf>api"
-    },
-    {
-      "text": "Every 10 minutes the prices job pulls live GE prices once for everyone and rebuilds the default board.",
-      "at": "prices"
-    },
-    {
-      "text": "Once a day the daily job adds yesterday's prices to the history and rewrites the economy and item history files.",
-      "at": "daily"
+      "title": "How it's built",
+      "subtitle": "A static site, one capped API and two scheduled jobs. No servers, no VPC, no database server.",
+      "component": {
+        "groups": [
+          {
+            "id": "aws",
+            "kind": "aws.cloud",
+            "label": "AWS",
+            "children": [
+              "region"
+            ]
+          },
+          {
+            "id": "region",
+            "kind": "aws.region",
+            "label": "us-east-1",
+            "children": [
+              "serve",
+              "refresh"
+            ]
+          },
+          {
+            "id": "serve",
+            "kind": "generic",
+            "label": "Serving path",
+            "children": [
+              "dns",
+              "cf",
+              "site",
+              "api"
+            ]
+          },
+          {
+            "id": "refresh",
+            "kind": "generic",
+            "label": "Data refresh",
+            "children": [
+              "sched",
+              "prices",
+              "daily",
+              "state"
+            ]
+          },
+          {
+            "id": "wikis",
+            "kind": "external",
+            "label": "OSRS Wiki",
+            "children": [
+              "wiki"
+            ]
+          }
+        ],
+        "nodes": [
+          {
+            "id": "player",
+            "icon": "aws.gen.users",
+            "label": "Players"
+          },
+          {
+            "id": "dns",
+            "icon": "aws.route53",
+            "label": "Route 53",
+            "sublabel": "osrsatlas.com"
+          },
+          {
+            "id": "cf",
+            "icon": "aws.cloudfront",
+            "label": "CloudFront",
+            "sublabel": "no WAF, cached"
+          },
+          {
+            "id": "site",
+            "icon": "aws.s3",
+            "label": "Site bucket",
+            "sublabel": "app, data, sprites"
+          },
+          {
+            "id": "state",
+            "icon": "aws.s3",
+            "label": "State bucket",
+            "sublabel": "history, live prices"
+          },
+          {
+            "id": "api",
+            "icon": "aws.lambda",
+            "label": "API Lambda",
+            "sublabel": "max 5 at once"
+          },
+          {
+            "id": "prices",
+            "icon": "aws.lambda",
+            "label": "Prices job",
+            "sublabel": "every 10 min"
+          },
+          {
+            "id": "daily",
+            "icon": "aws.lambda",
+            "label": "Daily job",
+            "sublabel": "00:30 UTC"
+          },
+          {
+            "id": "sched",
+            "icon": "aws.res.eventbridge-scheduler",
+            "label": "EventBridge",
+            "sublabel": "schedules"
+          },
+          {
+            "id": "wiki",
+            "icon": "aws.gen.internet",
+            "label": "Prices API",
+            "sublabel": "and item images"
+          }
+        ],
+        "edges": [
+          [
+            "player",
+            "dns"
+          ],
+          [
+            "dns",
+            "cf"
+          ],
+          [
+            "cf",
+            "site",
+            "/*"
+          ],
+          [
+            "cf",
+            "api",
+            "/api/*"
+          ],
+          {
+            "from": "api",
+            "to": "state",
+            "label": "reads prices",
+            "style": "dashed"
+          },
+          [
+            "sched",
+            "prices"
+          ],
+          [
+            "sched",
+            "daily"
+          ],
+          [
+            "prices",
+            "wiki"
+          ],
+          [
+            "daily",
+            "wiki"
+          ],
+          [
+            "prices",
+            "state"
+          ],
+          [
+            "prices",
+            "site"
+          ],
+          [
+            "daily",
+            "state"
+          ],
+          [
+            "daily",
+            "site"
+          ]
+        ],
+        "type": "architecture",
+        "direction": "right"
+      },
+      "steps": [
+        {
+          "text": "Players reach osrsatlas.com through Route 53 and CloudFront.",
+          "at": "cf"
+        },
+        {
+          "text": "Pages, data files and sprites come straight from the private bucket. Most visits stop here.",
+          "at": "cf>site"
+        },
+        {
+          "text": "Only answers that depend on the player (their name, their time value) reach the API Lambda. It runs at most 5 at once.",
+          "at": "cf>api"
+        },
+        {
+          "text": "Every 10 minutes the prices job pulls live GE prices once for everyone and rebuilds the default board.",
+          "at": "prices"
+        },
+        {
+          "text": "Once a day the daily job adds yesterday's prices to the history and rewrites the economy and item history files.",
+          "at": "daily"
+        }
+      ]
     }
   ]
 }
