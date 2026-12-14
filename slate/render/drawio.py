@@ -81,7 +81,7 @@ def page_xml(p: Page, t: Theme, index: int) -> str:
         style = (f"rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;"
                  f"fillColor={st.fill};strokeColor={st.stroke};dashed={int(st.dashed)};"
                  f"verticalAlign=top;align=left;spacingLeft={round(icon + 8) if st.icon else 12};spacingTop={round(4 * k)};"
-                 f"fontStyle=1;fontSize={fs(12)};fontColor={t.text};fontFamily={font};")
+                 f"fontStyle=1;fontSize={fs(13)};fontColor={t.text};fontFamily={font};")
         c.vertex(escape(g.label), style, b, par, cid=g.id)
         if st.icon:
             c.vertex("", _img(st.icon) + "connectable=0;", Box(0, 0, icon, icon), g.id)
@@ -90,23 +90,25 @@ def page_xml(p: Page, t: Theme, index: int) -> str:
         par, b = rel(n.id)
         if t.node_mode == "icon" and n.icon:
             style = (_img(n.icon) + f"verticalLabelPosition=bottom;labelPosition=center;verticalAlign=top;"
-                     f"align=center;html=1;fontSize={fs(13)};fontColor={t.text};fontFamily={font};spacingTop=-2;")
-            c.vertex(_label(n.label, n.sublabel, t.muted, fs(11)), style, b, par, cid=n.id)
+                     f"align=center;html=1;fontSize={fs(t.label_size)};fontColor={t.text};fontFamily={font};spacingTop=-2;")
+            s_ = t.icon_size * k  # in top-to-bottom flow the box also holds the label: centre the icon
+            c.vertex(_label(n.label, n.sublabel, t.muted, fs(t.sub_size)), style,
+                     Box(b.x + (b.w - s_) / 2, b.y, s_, s_), par, cid=n.id)
             continue
         dark = t.node_mode == "box"
         fill, stroke = (t.node_fill, t.node_stroke) if t.node_mode != "icon" else ("#F4F6F8", "#B4BCC8")
         has_icon = t.node_mode == "box-icon" and n.icon
         isz = t.icon_size * k
         style = (f"rounded=1;arcSize={t.node_radius * 2};whiteSpace=wrap;html=1;fillColor={fill};strokeColor={stroke};"
-                 f"fontColor={'#FFFFFF' if dark else t.text};fontSize={fs(13)};fontFamily={font};"
+                 f"fontColor={'#FFFFFF' if dark else t.text};fontSize={fs(t.label_size)};fontFamily={font};"
                  + (f"align=left;spacingLeft={round(isz + 20 * k)};" if has_icon else ""))
-        c.vertex(_label(n.label, n.sublabel, "#C9D3E0" if dark else t.muted, fs(11)), style, b, par, cid=n.id)
+        c.vertex(_label(n.label, n.sublabel, "#C9D3E0" if dark else t.muted, fs(t.sub_size)), style, b, par, cid=n.id)
         if has_icon:
             c.vertex("", _img(n.icon) + "connectable=0;", Box(12 * k, (b.h - isz) / 2, isz, isz), n.id)
 
     for e in L.edges:
         style = (f"edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor={t.edge};"
-                 f"strokeWidth=1.4;fontSize={fs(11)};fontColor={t.muted};fontFamily={font};labelBackgroundColor={t.background};"
+                 f"strokeWidth=1.4;fontSize={fs(t.sub_size)};fontColor={t.muted};fontFamily={font};labelBackgroundColor={t.background};"
                  f"dashed={int(e.style == 'dashed')};")
         c.edge(escape(e.label or ""), style, e.src, e.dst, [f.pt(x, y) for x, y in e.points[1:-1]])
 

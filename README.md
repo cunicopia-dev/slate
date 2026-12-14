@@ -28,7 +28,7 @@ flowchart LR
 - **Spec** (`slate/spec.py`): nodes, groups and edges. No coordinates, no colours. A document is pages of components; today the only component is `diagram`.
 - **Frame** (`slate/frame.py`): the canvas (1920×1080 by default; also 1280×720, 4:3, A4, letter, any WxH, or auto), the title band, and an optional gray steps panel on the right. Numbered steps can point at a node or an edge and get a matching marker on the diagram. The diagram is scaled to fit what's left.
 - **Catalog** (`slate/catalog.py`): ids such as `aws.lambda` come from the official file names, so a new icon release needs no code. Short aliases cover the common names (`aws.s3`, `aws.sqs`).
-- **Layout** (`slate/layout.py`): ELK's layered algorithm, the engine draw.io itself uses. Groups nest; edges route orthogonally.
+- **Layout** (`slate/layout.py`): optimization over ELK, the engine draw.io itself uses. Each render lays out a batch of candidates (direction, spacing, node order, placement strategy) in one ELK run and scores them on the page they must fit: how large they can be drawn, edge crossings, bends and fill. Every edge gets its own port, so arrows into a busy node spread out. Layouts that drop an edge are rejected.
 - **Themes** (`slate/themes.py`): `technical` follows AWS's diagram conventions. `functional` is a consulting look with no vendor marks. `hybrid` puts a small service icon on each functional box.
 - **Renderers** (`slate/render/`): draw.io (groups are real containers, icons embedded so the file works offline) and SVG, with PNG from the SVG.
 
@@ -38,7 +38,8 @@ flowchart LR
 
 ## Roadmap
 
-1. Diagram spec, draw.io and SVG renderers. **Done.**
+1. Diagram spec, draw.io and SVG renderers, slide canvas, steps panel, scored layout. **Done.**
+1b. A two-pass engine for lanes: lay out each group on its own, stack them, then route the edges between them. ELK's layered algorithm can only put role groups side by side, which makes diagrams like the osrsatlas one wide and small.
 2. PowerPoint renderer, so the same spec drops into a deck. Azure and GCP packs.
 3. More components (framework, timeline, table, chart, text) and slide layouts. A deck is a list of pages.
 

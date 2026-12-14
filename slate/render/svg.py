@@ -4,7 +4,7 @@ from __future__ import annotations
 from html import escape
 
 from ..frame import BADGE_R, MARGIN, STEP_FONT, STEP_LINE, diagram_space, frame
-from ..layout import Box, layout, wrap
+from ..layout import Box, layout, line_h, wrap
 from ..spec import Diagram, Doc, Page
 from ..themes import THEMES, Theme
 from . import icon_b64
@@ -22,16 +22,18 @@ def _icon(icon: str, x, y, size) -> str:
 
 def _node(n, b: Box, t: Theme) -> str:
     out = []
+    ls, ss = t.label_size, t.sub_size
     lines = wrap(n.label, 18 if t.node_mode == "icon" else 22)
     sub = wrap(n.sublabel, 22 if t.node_mode == "icon" else 28)
     if t.node_mode == "icon" and n.icon:
-        s = t.icon_size
-        out.append(_icon(n.icon, b.x + (b.w - s) / 2, b.y, s))
-        y = b.y + s + 6 + 8
+        s_ = t.icon_size
+        out.append(_icon(n.icon, b.x + (b.w - s_) / 2, b.y, s_))
+        y = b.y + s_ + 6 + line_h(ls) / 2
         for l in lines:
-            out.append(_text(b.x + b.w / 2, y, l, 13, t.text, "bold", font=t.font)); y += 16
+            out.append(_text(b.x + b.w / 2, y, l, ls, t.text, "bold", font=t.font)); y += line_h(ls)
+        y += (line_h(ss) - line_h(ls)) / 2
         for l in sub:
-            out.append(_text(b.x + b.w / 2, y, l, 11, t.muted, font=t.font)); y += 14
+            out.append(_text(b.x + b.w / 2, y, l, ss, t.muted, font=t.font)); y += line_h(ss)
         return "".join(out)
     # a box: functional, hybrid, or a technical node without an icon
     dark = t.node_mode == "box"
@@ -39,17 +41,18 @@ def _node(n, b: Box, t: Theme) -> str:
     out.append(f'<rect x="{b.x:.1f}" y="{b.y:.1f}" width="{b.w:.1f}" height="{b.h:.1f}" rx="{t.node_radius}" '
                f'fill="{fill}" stroke="{stroke}" stroke-width="1"/>')
     has_icon = t.node_mode == "box-icon" and n.icon
-    tx = b.x + (t.icon_size + 22 if has_icon else b.w / 2)
+    tx = b.x + (t.icon_size + 24 if has_icon else b.w / 2)
     anchor = "start" if has_icon else "middle"
     if has_icon:
         out.append(_icon(n.icon, b.x + 12, b.y + (b.h - t.icon_size) / 2, t.icon_size))
-    total = len(lines) * 16 + len(sub) * 14
-    y = b.y + (b.h - total) / 2 + 8
+    total = len(lines) * line_h(ls) + len(sub) * line_h(ss)
+    y = b.y + (b.h - total) / 2 + line_h(ls) / 2
     color, muted = ("#FFFFFF", "#C9D3E0") if dark else (t.text, t.muted)
     for l in lines:
-        out.append(_text(tx, y, l, 13, color, "bold", anchor, t.font)); y += 16
+        out.append(_text(tx, y, l, ls, color, "bold", anchor, t.font)); y += line_h(ls)
+    y += (line_h(ss) - line_h(ls)) / 2
     for l in sub:
-        out.append(_text(tx, y, l, 11, muted, "normal", anchor, t.font)); y += 14
+        out.append(_text(tx, y, l, ss, muted, "normal", anchor, t.font)); y += line_h(ss)
     return "".join(out)
 
 
@@ -62,7 +65,7 @@ def _group(g, b: Box, t: Theme) -> str:
     if st.icon:
         out.append(_icon(st.icon, b.x, b.y, 28))
         lx = b.x + 36
-    out.append(_text(lx, b.y + 14, g.label, 12, t.text if st.icon else t.muted, "bold", "start", t.font))
+    out.append(_text(lx, b.y + 14, g.label, 13, t.text if st.icon else t.muted, "bold", "start", t.font))
     return "".join(out)
 
 
@@ -75,7 +78,7 @@ def _edge(e, t: Theme) -> str:
     if e.label and e.label_box:
         lb = e.label_box
         out.append(f'<rect x="{lb.x - 2:.1f}" y="{lb.y:.1f}" width="{lb.w + 4:.1f}" height="{lb.h:.1f}" fill="{t.background}" opacity="0.9"/>')
-        out.append(_text(lb.x + lb.w / 2, lb.y + lb.h / 2, e.label, 11, t.muted, font=t.font))
+        out.append(_text(lb.x + lb.w / 2, lb.y + lb.h / 2, e.label, t.sub_size, t.muted, font=t.font))
     return "".join(out)
 
 

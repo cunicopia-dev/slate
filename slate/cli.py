@@ -19,6 +19,16 @@ def render(a) -> None:
     out.mkdir(parents=True, exist_ok=True)
     stem = Path(a.spec).stem + (f".{a.theme}" if a.theme else "")
     fmts = set(a.format.split(","))
+    # report how well each page laid out, so a person or a skill can judge it
+    from . import frame, layout as lay
+    from .themes import THEMES
+    t = THEMES[a.theme or doc.theme]
+    for i, p in enumerate(doc.pages, 1):
+        fit = frame.diagram_space(p)
+        L = lay.layout(p.components[0], t, fit)
+        sc = lay.scale_for(L, fit) if fit else 1.0
+        warn = "  (small: cut or split the diagram)" if sc < 0.75 else ""
+        print(f"page {i}: drawn at {sc:.2f}x, {L.crossings} crossings, {L.bends} bends{warn}")
     if "drawio" in fmts:
         (out / f"{stem}.drawio").write_text(drawio.render(doc, a.theme))
         print(out / f"{stem}.drawio")

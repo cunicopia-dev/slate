@@ -124,7 +124,8 @@ def frame(p: Page, L: Layout) -> Frame:
     ox = area.x + (area.w - L.width * scale) / 2
     oy = area.y + (area.h - L.height * scale) / 2
     # the title owns the full width; the panel starts below it, level with the diagram
-    panel = Box(w - MARGIN - panel_w, area.y, panel_w, area.h) if raw else None
+    # only as tall as its steps: a light note beside the diagram, not a slab
+    panel = Box(w - MARGIN - panel_w, area.y, panel_w, min(area.h, steps_h)) if raw else None
 
     f = Frame(w, h, MARGIN, 34 if dims else 22, 18 if dims else 13, area, scale, ox, oy, panel, steps)
     y = (panel.y + 28) if panel else 0

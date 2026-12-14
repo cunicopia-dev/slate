@@ -18,7 +18,7 @@ You write a JSON spec. slate lays it out and draws it. Never place coordinates o
 2. **Find the icons.** Run `slate icons <term>` for each service. Use real ids only. Short aliases exist for common services (`aws.s3`, `aws.sqs`, `aws.iam`). General icons are `aws.gen.*` (users, internet, client, database).
 3. **Write the spec** to a file named for the system, in the project it describes (for example `docs/architecture.json`).
 4. **Render**: `slate render docs/architecture.json`. It writes `.drawio`, `.svg` and `.png` next to the spec. Add `--theme functional` for another view of the same spec.
-5. **Look at the PNG** before you show it. Fix crowding by cutting, not by adding.
+5. **Read the layout report and look at the PNG** before you show it. `render` prints, per page, the scale it was drawn at, edge crossings and bends. Below 0.75x the text is too small for a slide: cut nodes or split into two pages. Crossings above 2: reconsider grouping or edge order. Fix crowding by cutting, not by adding.
 6. **Show the PNG** and give the `.drawio` path for editing.
 
 ## Page options
@@ -35,7 +35,12 @@ You write a JSON spec. slate lays it out and draws it. Never place coordinates o
 - Dashed edges mean "reads" or "optional"; solid means the main flow.
 - Groups mean containment: account, region, VPC, subnet, or one deployable unit. Don't group just to make boxes look tidy.
 - Things outside your system (users, third-party APIs) sit outside the cloud group. Use `kind: "external"`.
-- Flow runs left to right (`direction: "right"`) unless the system is a stack, then top to bottom.
+- Flow runs left to right (`direction: "right"`) unless the system is a stack, then top to bottom. `auto` lets the optimizer pick.
+- Group by role, not by service type. "Serving path" and "Data refresh" tell a story; "all the Lambdas" does not.
+- The title stands alone in its own band across the full width. Nothing sits beside it.
+- The steps panel is a light note beside the diagram, only as tall as its steps. Never a heavy block.
+- Keep the restrained enterprise look: no gradients, no rounded cards, no extra colours. The official icons carry the colour.
+- Density: the diagram should fill its space. If it floats in white space or comes out small, the spec has too much in it or the grouping fights the flow.
 
 ## Example
 

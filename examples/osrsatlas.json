@@ -17,30 +17,30 @@
       "kind": "aws.region",
       "label": "us-east-1",
       "children": [
+        "serve",
+        "refresh"
+      ]
+    },
+    {
+      "id": "serve",
+      "kind": "generic",
+      "label": "Serving path",
+      "children": [
         "dns",
         "cf",
-        "bucket",
-        "compute",
-        "sched"
-      ]
-    },
-    {
-      "id": "bucket",
-      "kind": "generic",
-      "label": "S3 bucket (private)",
-      "children": [
         "site",
-        "state"
+        "api"
       ]
     },
     {
-      "id": "compute",
+      "id": "refresh",
       "kind": "generic",
-      "label": "Lambda (one image)",
+      "label": "Data refresh",
       "children": [
-        "api",
+        "sched",
         "prices",
-        "daily"
+        "daily",
+        "state"
       ]
     },
     {
@@ -73,19 +73,19 @@
     {
       "id": "site",
       "icon": "aws.s3",
-      "label": "site/",
+      "label": "Site bucket",
       "sublabel": "app, data, sprites"
     },
     {
       "id": "state",
       "icon": "aws.s3",
-      "label": "state/",
-      "sublabel": "market.db, prices"
+      "label": "State bucket",
+      "sublabel": "history, live prices"
     },
     {
       "id": "api",
       "icon": "aws.lambda",
-      "label": "API",
+      "label": "API Lambda",
       "sublabel": "max 5 at once"
     },
     {
