@@ -21,7 +21,7 @@ SIZES = {
 }
 MARGIN = 48
 MAX_SCALE = 1.6      # don't blow a small diagram up past this
-PANEL_SHARE = 0.27   # steps panel width, as a share of the canvas
+PANEL_SHARE = 0.25   # steps panel width, as a share of the canvas
 STEP_FONT = 17
 STEP_LINE = 24
 BADGE_R = 15
@@ -92,7 +92,7 @@ def diagram_space(p: Page) -> tuple[float, float] | None:
     if dims is None:
         return None
     w, h = dims
-    head = (64 + (28 if p.subtitle else 0)) if p.title else 0
+    head = (84 + (30 if p.subtitle else 0)) if p.title else 0
     panel = round(w * PANEL_SHARE) + MARGIN if p.steps else 0
     return w - 2 * MARGIN - panel, h - 2 * MARGIN - head
 
@@ -101,7 +101,7 @@ def frame(p: Page, L: Layout) -> Frame:
     dims = parse_size(p.size)
     head = 0
     if p.title:
-        head = 64 + (28 if p.subtitle else 0)
+        head = 84 + (30 if p.subtitle else 0)
     raw = [(s.get("text", "") if isinstance(s, dict) else s, s.get("at") if isinstance(s, dict) else None)
            for s in p.steps]
 
@@ -123,7 +123,8 @@ def frame(p: Page, L: Layout) -> Frame:
     scale = min(area.w / max(L.width, 1), area.h / max(L.height, 1), MAX_SCALE)
     ox = area.x + (area.w - L.width * scale) / 2
     oy = area.y + (area.h - L.height * scale) / 2
-    panel = Box(w - MARGIN - panel_w, MARGIN, panel_w, h - 2 * MARGIN) if raw else None
+    # the title owns the full width; the panel starts below it, level with the diagram
+    panel = Box(w - MARGIN - panel_w, area.y, panel_w, area.h) if raw else None
 
     f = Frame(w, h, MARGIN, 34 if dims else 22, 18 if dims else 13, area, scale, ox, oy, panel, steps)
     y = (panel.y + 28) if panel else 0
