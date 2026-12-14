@@ -56,7 +56,8 @@ def place(d: Architecture, region: Box, t: Theme, u: float):
                            src=e.src, dst=e.dst))
         segs = list(zip(pts, pts[1:]))
         (x1, y1), (x2, y2) = max(segs, key=lambda q: abs(q[0][0] - q[1][0]) + abs(q[0][1] - q[1][1]))
-        anchors[f"{e.src}>{e.dst}"] = ((x1 + x2) / 2, (y1 + y2) / 2)
+        # a step marker sits a third of the way along, leaving the middle to the edge's label
+        anchors[f"{e.src}>{e.dst}"] = (x1 + (x2 - x1) * 0.3, y1 + (y2 - y1) * 0.3)
 
     stats = {"scale": round(s, 2), "crossings": L.crossings, "bends": L.bends, "strategy": L.strategy}
     return shapes, anchors, stats

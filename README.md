@@ -31,7 +31,7 @@ flowchart LR
 
 - **Page grid** (`slate/compose.py`): every page is a title band across the full width, then a body. The component's region and the optional steps panel share one top edge, and the region's left edge is the title's. Sizes scale with the canvas, so 1280x720 reads like 1920x1080.
 - **Components** (`slate/components/`): each one turns one kind of content into shapes that fill its region. Pillars and capabilities grow their type until the fullest card or row is nearly full. Architecture is laid out by `slate/layout.py`.
-- **Architecture layout** (`slate/layout.py`): candidates from ELK's layered algorithm (the engine draw.io uses), varying direction, spacing, node order and placement, plus a lanes layout: when a region holds two or more role groups, each is laid out on its own and they are stacked, with edges between lanes routed vertically through the gutter. Every candidate is scored on the scale it can be drawn at, less crossings and bends; one that drops an edge is never chosen.
+- **Architecture layout** (`slate/layout.py`): candidates from ELK's layered algorithm (the engine draw.io uses), varying direction, spacing, node order and placement, plus a lanes layout: when a region holds two or more role groups, each is laid out on its own and they are stacked. Edges between lanes get several candidate routes each (out of the top, bottom or a side; in through the facing or a free side), and a local search picks routes to minimise crossings with every line on the page, then bends and length. Shared corridors then try every ordering of their tracks, and edge labels go wherever no other line runs. Every candidate is scored on the scale it can be drawn at, less crossings and bends; one that drops an edge is never chosen.
 - **Shapes** (`slate/scene.py`): components emit rects, text, icons, lines and numbered badges in page coordinates. Renderers (`slate/render/`) only draw shapes, so a new component never touches a renderer. draw.io output keeps groups as real containers and edges as real connectors.
 - **Look** (`slate/themes.py`): one restrained enterprise style. AWS group conventions for architecture; official icons carry the colour.
 - **Icons** (`slate/catalog.py`, `icons/aws/`): the official AWS Architecture Icons, release 2026-07-31 (303 services, 419 resources, 47 general, 13 groups, 26 categories), with stable ids like `aws.lambda`. AWS's terms govern their use. Azure and GCP packs go in `icons/azure/` and `icons/gcp/` the same way.
@@ -39,7 +39,7 @@ flowchart LR
 ## Roadmap
 
 1. Page grid, shapes, pillars, capabilities, architecture with lanes. **Done.**
-2. Smarter lane routing (fewer crossings where many edges leave one lane), and more components: timeline, 2x2, table, chart, big number.
+2. More components: timeline, 2x2, table, chart, big number.
 3. PowerPoint renderer, drawing the same shapes. Azure and GCP icon packs.
 
 ## Claude skill

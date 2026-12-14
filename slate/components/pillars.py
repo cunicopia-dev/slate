@@ -32,8 +32,8 @@ def place(c: Pillars, region: Box, t: Theme, u: float):
         return h
 
     room = ch - 2 * pad - bar
-    k = 1.7
-    while k > 0.7 and max(content_h(k, i) for i in c.items) > room * 0.9:
+    k = 2.0
+    while k > 0.7 and max(content_h(k, i) for i in c.items) > room * 0.97:
         k -= 0.05
 
     shapes, anchors = [], {}

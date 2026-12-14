@@ -366,11 +366,14 @@ def lanes(d: Architecture, t: Theme) -> Layout | None:
         for m in _descendants(lid, groups):
             lane_of[m] = lid
     router = Router(nodes, frames, {l: gbox[l] for l in lane_rows}, lane_of, T)
+    options = {}
     for k, e in enumerate(d.edges):
         if k not in edges:
-            edges[k] = router.route(e)
+            options[k] = router.options(e)
+            edges[k] = EdgePath(e.src, e.dst, options[k][0], e.label, None, e.style)
     paths = [edges[k] for k in range(len(d.edges))]
-    router.spread(paths)
+    router.choose(paths, options)
+    router.spread(paths, [paths[k] for k in options])
     everything = list(gbox.values()) + list(frames.values())
     min_y = min(b.y for b in everything)
     if min_y < 0:  # an outside actor sat above the cloud: move everything down
@@ -421,114 +424,178 @@ class Router:
         prv = [o.right for o in near if o.right < b.x - 4]
         return (b.x + max(prv)) / 2 if prv else b.x - 30
 
-    def route(self, e) -> EdgePath:
+    def options(self, e) -> list[list[tuple[float, float]]]:
+        """Candidate routes for one edge, all orthogonal and through free space
+        where possible. The search in choose() picks among them."""
         A, B = self.nodes[e.src], self.nodes[e.dst]
         FA, FB = self.frames[e.src], self.frames[e.dst]
         la, lb = self.lane_of.get(e.src), self.lane_of.get(e.dst)
         skip = {e.src, e.dst}
         ax, ay, bx, by = A.x + A.w / 2, A.y + A.h / 2, B.x + B.w / 2, B.y + B.h / 2
+        out: list = []
 
         if la and lb and la != lb:
             down = self.lanes[lb].y > self.lanes[la].y
             upper, lower = (self.lanes[la], self.lanes[lb]) if down else (self.lanes[lb], self.lanes[la])
             row = (upper.bottom + lower.y) / 2
-            # leave A on the side facing B's lane (below its label when going down)
-            start = (ax, FA.bottom) if down else (ax, A.y)
-            end = (bx, B.y) if down else (bx, FB.bottom)
-            pts = [start]
-            if self._blocked_v(ax, start[1], row, skip):
-                c = self._free_col(A, 1 if bx >= ax else -1)
-                pts = [(A.right if c > ax else A.x, ay), (c, ay), (c, row)]
-            else:
-                pts.append((ax, row))
-            if self._blocked_v(bx, row, end[1], skip):
-                # the left side takes the lane's own flow, so come in from the right
-                c = self._free_col(B, 1)
-                pts += [(c, row), (c, by), (B.right, by)]
-            else:
-                pts += [(bx, row), end]
-        elif B.x >= self.cloud.right or A.right <= self.cloud.x or not la or not lb:
-            # across the cloud's edge
-            if not self._blocked_h(A.right, B.x, ay, skip) and abs(ay - by) < 2:
-                pts = [(A.right, ay), (B.x, by)]
-            elif B.x >= self.cloud.right and la:
-                lane = self.lanes[la]
-                c = self._free_col(A, 1)
-                floor = lane.bottom - PAD / 2
-                xr = (self.cloud.right + B.x) / 2
-                pts = [(A.right, ay), (c, ay), (c, floor), (xr, floor), (xr, by), (B.x, by)]
-            else:
-                c = (A.right + B.x) / 2 if A.right < B.x else self._free_col(B, -1)
-                pts = [(A.right, ay), (c, ay), (c, by), (B.x, by)]
+            # ways to leave A toward the gutter row
+            exits = []
+            v_start = (ax, FA.bottom) if down else (ax, A.y)
+            if not self._blocked_v(ax, v_start[1], row, skip):
+                exits.append([v_start, (ax, row)])
+            for side in (1, -1):
+                c = self._free_col(A, side)
+                exits.append([(A.right if side > 0 else A.x, ay), (c, ay), (c, row)])
+            # ways to arrive at B from the gutter row
+            entries = []
+            v_end = (bx, B.y) if down else (bx, FB.bottom)
+            if not self._blocked_v(bx, row, v_end[1], skip):
+                entries.append([(bx, row), v_end])
+            for side in (1, -1):
+                c = self._free_col(B, side)
+                entries.append([(c, row), (c, by), (B.right if side > 0 else B.x, by)])
+            for ex in exits:
+                for en in entries:
+                    out.append(ex + en)
+        elif B.x >= self.cloud.right and la:
+            lane = self.lanes[la]
+            xr = (self.cloud.right + B.x) / 2
+            for side in (1, -1):
+                c = self._free_col(A, side)
+                for r in (lane.bottom - PAD / 2, lane.y + GROUP_HEAD * 0.75):
+                    out.append([(A.right if side > 0 else A.x, ay), (c, ay), (c, r), (xr, r), (xr, by), (B.x, by)])
+            if not self._blocked_h(A.right, B.x, ay, skip):
+                out.append([(A.right, ay), (xr, ay), (xr, by), (B.x, by)])
         else:
-            c = self._free_col(A, 1)
-            pts = [(A.right, ay), (c, ay), (c, by), (B.x, by)]
+            if abs(ay - by) < 2 and not self._blocked_h(A.right, B.x, ay, skip):
+                out.append([(A.right, ay), (B.x, by)])
+            c = (A.right + B.x) / 2 if A.right < B.x else self._free_col(B, -1)
+            out.append([(A.right, ay), (c, ay), (c, by), (B.x, by)])
 
-        # drop zero-length steps
-        clean = [pts[0]]
-        for q in pts[1:]:
-            if abs(q[0] - clean[-1][0]) > 0.5 or abs(q[1] - clean[-1][1]) > 0.5:
-                clean.append(q)
-        return EdgePath(e.src, e.dst, clean, e.label, None, e.style)
+        cleaned = []
+        for pts in out:
+            clean = [pts[0]]
+            for q in pts[1:]:
+                if abs(q[0] - clean[-1][0]) > 0.5 or abs(q[1] - clean[-1][1]) > 0.5:
+                    clean.append(q)
+            cleaned.append(clean)
+        return cleaned
 
-    def spread(self, paths: list[EdgePath]) -> None:
-        """Edges that share a node side or a corridor each get their own track,
-        ordered so they don't cross each other on the way in."""
-        def side_key(p: EdgePath, end: int) -> tuple | None:
-            if len(p.points) < 2:
-                return None
-            (x1, y1), (x2, y2) = (p.points[0], p.points[1]) if end == 0 else (p.points[-1], p.points[-2])
-            node = p.src if end == 0 else p.dst
-            if abs(x1 - x2) < 0.5:
-                return (node, "v", round(y1))
-            return (node, "h", round(x1))
+    def choose(self, paths: list[EdgePath], routed: dict[int, list]) -> None:
+        """Local search over each routed edge's options: minimise crossings with
+        every other edge on the page, then bends, then length."""
+        def length(pts):
+            return sum(abs(a[0] - b[0]) + abs(a[1] - b[1]) for a, b in zip(pts, pts[1:]))
 
-        buckets: dict = {}
-        for p in paths:
-            for end in (0, -1):
-                k = side_key(p, end)
-                if k:
-                    buckets.setdefault(k, []).append((p, end))
-        for (node, axis, _), items in buckets.items():
-            if len(items) < 2:
+        def backwards(k, pts):
+            """Leaving out the left or arriving from the right goes against the flow."""
+            A, B = self.nodes[paths[k].src], self.nodes[paths[k].dst]
+            bad = 0
+            if abs(pts[0][1] - pts[1][1]) < 0.5 and pts[1][0] < pts[0][0] and abs(pts[0][0] - A.x) < 1:
+                bad += 1
+            if abs(pts[-1][1] - pts[-2][1]) < 0.5 and pts[-2][0] > pts[-1][0] and abs(pts[-1][0] - B.right) < 1:
+                bad += 1
+            return bad
+
+        def cost(k, pts):
+            keep = paths[k].points
+            paths[k].points = pts
+            c = crossings(paths)
+            paths[k].points = keep
+            return c * 1000 + backwards(k, pts) * 450 + (len(pts) - 2) * 40 + length(pts) * 0.05
+
+        for k, opts in routed.items():
+            paths[k].points = opts[0]
+        for _ in range(3):
+            changed = False
+            for k, opts in routed.items():
+                best = min(opts, key=lambda pts: cost(k, pts))
+                if best is not paths[k].points and best != paths[k].points:
+                    paths[k].points = best
+                    changed = True
+            if not changed:
+                break
+
+    def spread(self, paths: list[EdgePath], routed: list[EdgePath]) -> None:
+        """Give edges that share a corridor their own track, choosing the order
+        of tracks by optimization: for each corridor (a node side, a column, a
+        row in a gutter), every ordering is tried and the one with the fewest
+        crossings across the whole page (ELK's edges included) is kept."""
+        STEP = 12
+        corridors: dict = {}
+
+        def add(key, p, idx, axis):
+            corridors.setdefault(key, []).append([p, idx, axis, 0.0])
+
+        for p in routed:
+            pts = p.points
+            if len(pts) < 2:
                 continue
-            # order by where each edge is heading, so neighbours don't cross
-            def heading(it):
-                p, end = it
-                far = p.points[-1] if end == 0 else p.points[0]
-                return far[0] if axis == "v" else far[1]
-            items.sort(key=heading)
-            step = 12
-            for j, (p, end) in enumerate(items):
-                off = (j - (len(items) - 1) / 2) * step
-                a, b = (0, 1) if end == 0 else (-1, -2)
-                (x1, y1), (x2, y2) = p.points[a], p.points[b]
-                if axis == "v":
-                    p.points[a], p.points[b] = (x1 + off, y1), (x2 + off, y2)
-                else:
-                    p.points[a], p.points[b] = (x1, y1 + off), (x2, y2 + off)
+            first_v = abs(pts[0][0] - pts[1][0]) < 0.5
+            add(("out", p.src, "v" if first_v else "h", round(pts[0][1] if first_v else pts[0][0])), p, (0, 1), "x" if first_v else "y")
+            last_v = abs(pts[-1][0] - pts[-2][0]) < 0.5
+            add(("in", p.dst, "v" if last_v else "h", round(pts[-1][1] if last_v else pts[-1][0])), p,
+                (len(pts) - 1, len(pts) - 2), "x" if last_v else "y")
+            for i in range(1, len(pts) - 2):
+                (x1, y1), (x2, y2) = pts[i], pts[i + 1]
+                if abs(x1 - x2) < 0.5 and abs(y1 - y2) > 0.5:
+                    add(("col", round(x1 / 6)), p, (i, i + 1), "x")
+                elif abs(y1 - y2) < 0.5 and abs(x1 - x2) > 0.5:
+                    add(("row", round(y1 / 6)), p, (i, i + 1), "y")
 
-        rows: dict = {}
-        for p in paths:
-            for i in range(1, len(p.points) - 2):
-                (x1, y1), (x2, y2) = p.points[i], p.points[i + 1]
-                if abs(y1 - y2) < 0.5 and abs(x1 - x2) > 0.5:
-                    rows.setdefault(round(y1), []).append((p, i))
-        for _, items in rows.items():
-            if len(items) < 2:
-                continue
-            items.sort(key=lambda it: min(it[0].points[it[1]][0], it[0].points[it[1] + 1][0]))
-            for j, (p, i) in enumerate(items):
-                off = (j - (len(items) - 1) / 2) * 12
-                (x1, y1), (x2, y2) = p.points[i], p.points[i + 1]
-                p.points[i], p.points[i + 1] = (x1, y1 + off), (x2, y2 + off)
+        def shift(m, to):
+            p, idx, axis, cur = m
+            d = to - cur
+            for k in idx:
+                x, y = p.points[k]
+                p.points[k] = (x + d, y) if axis == "x" else (x, y + d)
+            m[3] = to
 
-        for p in paths:
+        from itertools import permutations
+        groups = [ms for ms in corridors.values() if len(ms) > 1]
+        for _ in range(2):  # a second pass settles corridors that affect each other
+            for ms in groups:
+                n = len(ms)
+                slots = [(j - (n - 1) / 2) * STEP for j in range(n)]
+                orders = permutations(range(n)) if n <= 6 else [tuple(range(n)), tuple(reversed(range(n)))]
+                best, best_order = None, None
+                for order in orders:
+                    for m, slot in zip(ms, order):
+                        shift(m, slots[slot])
+                    c = crossings(paths)
+                    if best is None or c < best:
+                        best, best_order = c, order
+                for m, slot in zip(ms, best_order):
+                    shift(m, slots[slot])
+
+        for p in routed:
             if p.label and len(p.points) > 1:
-                segs = list(zip(p.points, p.points[1:]))
-                (x1, y1), (x2, y2) = max(segs, key=lambda q: abs(q[0][0] - q[1][0]) + abs(q[0][1] - q[1][1]))
-                horiz = abs(y1 - y2) < 0.5
-                p.label_at = ((x1 + x2) / 2, (y1 + y2) / 2 - 12) if horiz else ((x1 + x2) / 2 + 8 + len(p.label) * 3.6, (y1 + y2) / 2)
+                p.label_at = place_label(p, paths)
+
+
+def place_label(p: EdgePath, paths: list[EdgePath], size: float = 13) -> tuple[float, float]:
+    """Put an edge label beside its own line where no other line runs.
+    Tries spots along each segment, longest first; falls back to the middle."""
+    w, h = len(p.label or "") * size * 0.5 + 10, size * 1.4
+    others = [(a, b) for q in paths if q is not p for a, b in zip(q.points, q.points[1:])]
+
+    def hits(cx, cy):
+        x0, x1, y0, y1 = cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2
+        for (ax, ay), (bx, by) in others:
+            if min(ax, bx) <= x1 and max(ax, bx) >= x0 and min(ay, by) <= y1 and max(ay, by) >= y0:
+                return True
+        return False
+
+    segs = sorted(zip(p.points, p.points[1:]), key=lambda q: -(abs(q[0][0] - q[1][0]) + abs(q[0][1] - q[1][1])))
+    for (x1, y1), (x2, y2) in segs:
+        horiz = abs(y1 - y2) < 0.5
+        for f in (0.5, 0.35, 0.65, 0.25, 0.75):
+            mx, my = x1 + (x2 - x1) * f, y1 + (y2 - y1) * f
+            for spot in ((mx, my - h / 2 - 3), (mx, my + h / 2 + 3)) if horiz else ((mx + w / 2 + 6, my), (mx - w / 2 - 6, my)):
+                if not hits(*spot):
+                    return spot
+    (x1, y1), (x2, y2) = segs[0]
+    return (x1 + x2) / 2, (y1 + y2) / 2 - h / 2 - 3
 
 
 # ---------------------------------------------------------------- scoring
