@@ -21,6 +21,12 @@ You write a JSON spec. slate lays it out and draws it. Never place coordinates o
 5. **Look at the PNG** before you show it. Fix crowding by cutting, not by adding.
 6. **Show the PNG** and give the `.drawio` path for editing.
 
+## Page options
+
+- `"size"`: `1920x1080` (default, a slide), `1280x720`, `4:3`, `a4`, `letter`, any `WxH`, or `auto` to fit the diagram.
+- `"steps"`: numbered notes in a gray panel on the right. Each can point at a node (`"at": "api"`) or an edge (`"at": "cf>api"`), which puts a matching numbered marker on the diagram. Use them to walk a reader through the flow in order, or to call out the parts that matter. Keep each step to one or two sentences; five steps is plenty.
+- `"direction"`: `right`, `down`, or `auto` (tries both, keeps whichever fills the page better).
+
 ## Taste
 
 - One idea per diagram. Past about 12 nodes, split it into an overview and a detail.

@@ -54,6 +54,8 @@ class Page:
     title: str | None
     subtitle: str | None
     components: list[Diagram]
+    size: str | None = None          # see frame.py; default 1920x1080
+    steps: list = field(default_factory=list)  # "text" or {"text", "at": "node" | "a>b"}
 
 
 @dataclass
@@ -107,8 +109,8 @@ def check(d: Diagram) -> None:
 def load(src: str | Path | dict) -> Doc:
     d = src if isinstance(src, dict) else json.loads(Path(src).read_text())
     if "pages" in d:
-        pages = [Page(p.get("title"), p.get("subtitle"),
-                      [_diagram(c) for c in p.get("components", [])]) for p in d["pages"]]
+        pages = [Page(p.get("title"), p.get("subtitle"), [_diagram(c) for c in p.get("components", [])],
+                      p.get("size", d.get("size")), p.get("steps", [])) for p in d["pages"]]
     else:
-        pages = [Page(d.get("title"), d.get("subtitle"), [_diagram(d)])]
+        pages = [Page(d.get("title"), d.get("subtitle"), [_diagram(d)], d.get("size"), d.get("steps", []))]
     return Doc(d.get("title", "Untitled"), d.get("theme", "technical"), pages)

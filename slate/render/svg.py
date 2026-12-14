@@ -3,10 +3,11 @@ from __future__ import annotations
 
 from html import escape
 
-from ..layout import Box, Layout, layout, wrap
+from ..frame import BADGE_R, MARGIN, STEP_FONT, STEP_LINE, diagram_space, frame
+from ..layout import Box, layout, wrap
 from ..spec import Diagram, Doc, Page
 from ..themes import THEMES, Theme
-from . import HEADER, MARGIN, icon_b64
+from . import icon_b64
 
 
 def _text(x, y, s, size=13, color="#000", weight="normal", anchor="middle", font="Arial") -> str:
@@ -78,32 +79,47 @@ def _edge(e, t: Theme) -> str:
     return "".join(out)
 
 
-def diagram_svg(d: Diagram, t: Theme, ox: float, oy: float) -> tuple[str, Layout]:
-    L = layout(d, t)
+def _badge(n: int, x: float, y: float, t: Theme) -> str:
+    r = BADGE_R
+    return (f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{t.badge}" stroke="#FFFFFF" stroke-width="2"/>'
+            + _text(x, y + 0.5, str(n), 14, "#FFFFFF", "bold", font=t.font))
+
+
+def page_svg(p: Page, t: Theme) -> str:
+    d = p.components[0]
+    L = layout(d, t, diagram_space(p))
+    f = frame(p, L)
     groups = {g.id: g for g in d.groups}
     nodes = {n.id: n for n in d.nodes}
-    body = [f'<g transform="translate({ox},{oy})">']
+    body = [f'<g transform="translate({f.ox:.1f},{f.oy:.1f}) scale({f.scale:.4f})">']
     for gid, b in sorted(L.groups.items(), key=lambda kv: -kv[1].w * kv[1].h):  # outermost first
         body.append(_group(groups[gid], b, t))
     body += [_edge(e, t) for e in L.edges]
     body += [_node(nodes[i], b, t) for i, b in L.nodes.items()]
     body.append("</g>")
-    return "".join(body), L
 
-
-def page_svg(p: Page, t: Theme) -> str:
-    head = HEADER if p.title else 0
-    body, L = diagram_svg(p.components[0], t, MARGIN, MARGIN + head)
-    w, h = L.width + 2 * MARGIN, L.height + 2 * MARGIN + head
     title = ""
     if p.title:
-        title = _text(MARGIN, MARGIN + 12, p.title, 22, t.title, "bold", "start", t.font)
+        title = _text(MARGIN, f.title_y + f.title_size / 2, p.title, f.title_size, t.title, "bold", "start", t.font)
         if p.subtitle:
-            title += _text(MARGIN, MARGIN + 38, p.subtitle, 13, t.muted, "normal", "start", t.font)
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w:.0f}" height="{h:.0f}" viewBox="0 0 {w:.0f} {h:.0f}">'
+            title += _text(MARGIN, f.title_y + f.title_size + 18, p.subtitle, f.subtitle_size, t.muted, "normal", "start", t.font)
+
+    panel = ""
+    if f.panel:
+        b = f.panel
+        panel = f'<rect x="{b.x:.1f}" y="{b.y:.1f}" width="{b.w:.1f}" height="{b.h:.1f}" fill="{t.panel}"/>'
+        for st in f.steps:
+            panel += _badge(st.n, b.x + 28 + BADGE_R, st.y + BADGE_R - 3, t)
+            ty = st.y + STEP_LINE / 2 - 3
+            for line in st.lines:
+                panel += _text(b.x + 28 + 2 * BADGE_R + 14, ty, line, STEP_FONT, t.text, "normal", "start", t.font)
+                ty += STEP_LINE
+    markers = "".join(_badge(st.n, st.at[0], st.at[1], t) for st in f.steps if st.at)
+
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{f.w:.0f}" height="{f.h:.0f}" viewBox="0 0 {f.w:.0f} {f.h:.0f}">'
             f'<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">'
             f'<path d="M0,1 L9,5 L0,9 z" fill="{t.edge}"/></marker></defs>'
-            f'<rect width="100%" height="100%" fill="{t.background}"/>{title}{body}</svg>')
+            f'<rect width="100%" height="100%" fill="{t.background}"/>{title}{"".join(body)}{panel}{markers}</svg>')
 
 
 def render(doc: Doc, theme: str | None = None) -> list[str]:

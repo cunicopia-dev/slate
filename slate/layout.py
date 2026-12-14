@@ -118,7 +118,19 @@ def _elk_graph(d: Diagram, theme: Theme) -> dict:
     }
 
 
-def layout(d: Diagram, theme: Theme) -> Layout:
+def layout(d: Diagram, theme: Theme, fit: tuple[float, float] | None = None) -> Layout:
+    """Lay out a diagram. direction "auto" tries left-to-right and top-to-bottom
+    and keeps whichever fills `fit` (the space on the page) at the larger scale."""
+    if d.direction == "auto":
+        from dataclasses import replace
+        tries = [_layout(replace(d, direction=dr), theme) for dr in ("right", "down")]
+        if not fit:
+            return tries[0]
+        return max(tries, key=lambda L: min(fit[0] / max(L.width, 1), fit[1] / max(L.height, 1)))
+    return _layout(d, theme)
+
+
+def _layout(d: Diagram, theme: Theme) -> Layout:
     graph = _elk_graph(d, theme)
     run = subprocess.run(["node", str(ROOT / "slate" / "elk.mjs")], input=json.dumps(graph),
                          capture_output=True, text=True, cwd=ROOT, check=False)

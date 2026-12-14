@@ -26,6 +26,7 @@ flowchart LR
 ```
 
 - **Spec** (`slate/spec.py`): nodes, groups and edges. No coordinates, no colours. A document is pages of components; today the only component is `diagram`.
+- **Frame** (`slate/frame.py`): the canvas (1920×1080 by default; also 1280×720, 4:3, A4, letter, any WxH, or auto), the title band, and an optional gray steps panel on the right. Numbered steps can point at a node or an edge and get a matching marker on the diagram. The diagram is scaled to fit what's left.
 - **Catalog** (`slate/catalog.py`): ids such as `aws.lambda` come from the official file names, so a new icon release needs no code. Short aliases cover the common names (`aws.s3`, `aws.sqs`).
 - **Layout** (`slate/layout.py`): ELK's layered algorithm, the engine draw.io itself uses. Groups nest; edges route orthogonally.
 - **Themes** (`slate/themes.py`): `technical` follows AWS's diagram conventions. `functional` is a consulting look with no vendor marks. `hybrid` puts a small service icon on each functional box.

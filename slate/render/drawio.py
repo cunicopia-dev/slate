@@ -9,7 +9,8 @@ from xml.sax.saxutils import quoteattr
 from ..layout import Box, layout
 from ..spec import Doc, Page
 from ..themes import THEMES, Theme
-from . import HEADER, MARGIN, icon_b64
+from ..frame import BADGE_R, MARGIN, STEP_FONT, STEP_LINE, diagram_space, frame
+from . import icon_b64
 
 
 class Cells:
@@ -40,27 +41,28 @@ def _img(icon: str) -> str:
     return f"shape=image;image=data:image/svg+xml,{icon_b64(icon)};imageAspect=1;aspect=fixed;"
 
 
-def _label(label: str, sub: str | None, sub_color: str) -> str:
+def _label(label: str, sub: str | None, sub_color: str, sub_size: int = 11) -> str:
     v = f"<b>{escape(label)}</b>"
     if sub:
-        v += f'<br><font style="font-size:11px" color="{sub_color}">{escape(sub)}</font>'
+        v += f'<br><font style="font-size:{sub_size}px" color="{sub_color}">{escape(sub)}</font>'
     return v
 
 
 def page_xml(p: Page, t: Theme, index: int) -> str:
     d = p.components[0]
-    L = layout(d, t)
-    head = HEADER if p.title else 0
-    ox, oy = MARGIN, MARGIN + head
+    L = layout(d, t, diagram_space(p))
+    f = frame(p, L)
+    k = f.scale
+    fs = lambda size: max(8, round(size * k))  # noqa: E731  font sizes follow the diagram's scale
     c = Cells()
     font = t.font.split(",")[0]
     if p.title:
-        c.vertex(f"<b>{escape(p.title)}</b>" + (f'<br><font style="font-size:13px" color="{t.muted}">{escape(p.subtitle)}</font>' if p.subtitle else ""),
-                 f"text;html=1;align=left;verticalAlign=top;fontSize=22;fontColor={t.title};fontFamily={font};",
-                 Box(MARGIN, MARGIN - 6, max(400, L.width), 56))
+        c.vertex(f"<b>{escape(p.title)}</b>" + (f'<br><font style="font-size:{f.subtitle_size}px" color="{t.muted}">{escape(p.subtitle)}</font>' if p.subtitle else ""),
+                 f"text;html=1;align=left;verticalAlign=top;fontSize={f.title_size};fontColor={t.title};fontFamily={font};",
+                 Box(MARGIN, f.title_y - 8, f.area.w, f.title_size + 40))
 
     parent_of = {ch: g.id for g in d.groups for ch in g.children}
-    abs_box = {**L.groups, **L.nodes}
+    abs_box = {i: f.box(b) for i, b in {**L.groups, **L.nodes}.items()}
 
     def rel(i: str) -> tuple[str, Box]:
         b = abs_box[i]
@@ -68,53 +70,65 @@ def page_xml(p: Page, t: Theme, index: int) -> str:
         if par:
             pb = abs_box[par]
             return par, Box(b.x - pb.x, b.y - pb.y, b.w, b.h)
-        return "1", Box(b.x + ox, b.y + oy, b.w, b.h)
+        return "1", b
 
-    # groups: parents before children
     def depth(i: str) -> int:
         return 0 if i not in parent_of else 1 + depth(parent_of[i])
     for g in sorted(d.groups, key=lambda g: depth(g.id)):
         st = t.group(g.kind)
         par, b = rel(g.id)
+        icon = 28 * k
         style = (f"rounded=0;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;"
                  f"fillColor={st.fill};strokeColor={st.stroke};dashed={int(st.dashed)};"
-                 f"verticalAlign=top;align=left;spacingLeft={36 if st.icon else 12};spacingTop=4;"
-                 f"fontStyle=1;fontSize=12;fontColor={t.text};fontFamily={font};")
+                 f"verticalAlign=top;align=left;spacingLeft={round(icon + 8) if st.icon else 12};spacingTop={round(4 * k)};"
+                 f"fontStyle=1;fontSize={fs(12)};fontColor={t.text};fontFamily={font};")
         c.vertex(escape(g.label), style, b, par, cid=g.id)
         if st.icon:
-            c.vertex("", _img(st.icon) + "connectable=0;", Box(0, 0, 28, 28), g.id)
+            c.vertex("", _img(st.icon) + "connectable=0;", Box(0, 0, icon, icon), g.id)
 
     for n in d.nodes:
         par, b = rel(n.id)
         if t.node_mode == "icon" and n.icon:
-            # the node is the icon; its label hangs below it
-            s = t.icon_size
             style = (_img(n.icon) + f"verticalLabelPosition=bottom;labelPosition=center;verticalAlign=top;"
-                     f"align=center;html=1;fontSize=13;fontColor={t.text};fontFamily={font};spacingTop=-2;")
-            c.vertex(_label(n.label, n.sublabel, t.muted), style, Box(b.x + (b.w - s) / 2, b.y, s, s), par, cid=n.id)
+                     f"align=center;html=1;fontSize={fs(13)};fontColor={t.text};fontFamily={font};spacingTop=-2;")
+            c.vertex(_label(n.label, n.sublabel, t.muted, fs(11)), style, b, par, cid=n.id)
             continue
         dark = t.node_mode == "box"
         fill, stroke = (t.node_fill, t.node_stroke) if t.node_mode != "icon" else ("#F4F6F8", "#B4BCC8")
         has_icon = t.node_mode == "box-icon" and n.icon
+        isz = t.icon_size * k
         style = (f"rounded=1;arcSize={t.node_radius * 2};whiteSpace=wrap;html=1;fillColor={fill};strokeColor={stroke};"
-                 f"fontColor={'#FFFFFF' if dark else t.text};fontSize=13;fontFamily={font};"
-                 + (f"align=left;spacingLeft={t.icon_size + 20};" if has_icon else ""))
-        c.vertex(_label(n.label, n.sublabel, "#C9D3E0" if dark else t.muted), style, b, par, cid=n.id)
+                 f"fontColor={'#FFFFFF' if dark else t.text};fontSize={fs(13)};fontFamily={font};"
+                 + (f"align=left;spacingLeft={round(isz + 20 * k)};" if has_icon else ""))
+        c.vertex(_label(n.label, n.sublabel, "#C9D3E0" if dark else t.muted, fs(11)), style, b, par, cid=n.id)
         if has_icon:
-            c.vertex("", _img(n.icon) + "connectable=0;", Box(12, (b.h - t.icon_size) / 2, t.icon_size, t.icon_size), n.id)
+            c.vertex("", _img(n.icon) + "connectable=0;", Box(12 * k, (b.h - isz) / 2, isz, isz), n.id)
 
     for e in L.edges:
         style = (f"edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor={t.edge};"
-                 f"strokeWidth=1.4;fontSize=11;fontColor={t.muted};fontFamily={font};labelBackgroundColor={t.background};"
+                 f"strokeWidth=1.4;fontSize={fs(11)};fontColor={t.muted};fontFamily={font};labelBackgroundColor={t.background};"
                  f"dashed={int(e.style == 'dashed')};")
-        mids = [(x + ox, y + oy) for x, y in e.points[1:-1]]
-        c.edge(escape(e.label or ""), style, e.src, e.dst, mids)
+        c.edge(escape(e.label or ""), style, e.src, e.dst, [f.pt(x, y) for x, y in e.points[1:-1]])
 
-    w, h = L.width + 2 * MARGIN, L.height + 2 * MARGIN + head
-    name = escape(p.title or f"Page {index + 1}")
+    badge = (f"ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor={t.badge};strokeColor=#FFFFFF;strokeWidth=2;"
+             f"fontColor=#FFFFFF;fontStyle=1;fontSize=14;fontFamily={font};")
+    r = BADGE_R
+    if f.panel:
+        b = f.panel
+        c.vertex("", f"rounded=0;whiteSpace=wrap;html=1;fillColor={t.panel};strokeColor=none;", b)
+        for st in f.steps:
+            c.vertex(str(st.n), badge, Box(b.x + 28, st.y - 3, 2 * r, 2 * r))
+            tx = b.x + 28 + 2 * r + 14
+            c.vertex(escape(st.text), f"text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize={STEP_FONT};"
+                     f"fontColor={t.text};fontFamily={font};spacing=0;",
+                     Box(tx, st.y - 2, b.x + b.w - 28 - tx, max(1, len(st.lines)) * STEP_LINE + 4))
+    for st in f.steps:
+        if st.at:
+            c.vertex(str(st.n), badge, Box(st.at[0] - r, st.at[1] - r, 2 * r, 2 * r))
+
     return (f'<diagram id="p{index}" name={quoteattr(p.title or f"Page {index + 1}")}>'
-            f'<mxGraphModel dx="{w:.0f}" dy="{h:.0f}" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" '
-            f'arrows="1" fold="1" page="1" pageScale="1" pageWidth="{w:.0f}" pageHeight="{h:.0f}" background="{t.background}" '
+            f'<mxGraphModel dx="{f.w:.0f}" dy="{f.h:.0f}" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" '
+            f'arrows="1" fold="1" page="1" pageScale="1" pageWidth="{f.w:.0f}" pageHeight="{f.h:.0f}" background="{t.background}" '
             f'math="0" shadow="0"><root>{"".join(c.xml)}</root></mxGraphModel></diagram>')
 
 
