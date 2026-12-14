@@ -16,5 +16,5 @@ Eclipse Layout Kernel, via elkjs (slate/vendor/elk.bundled.js)
   See slate/vendor/ELK-LICENSE.md. Source: https://github.com/kieler/elkjs
 
 Dependencies installed separately, not bundled:
-  mini-racer (embedded V8 for running ELK) - see its package metadata
+  mini-racer (embedded V8 for running ELK) - ISC license
   CairoSVG (SVG to PNG) - GNU LGPL 3.0 or later

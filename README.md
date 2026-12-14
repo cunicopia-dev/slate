@@ -51,7 +51,12 @@ flowchart LR
 
 ## Claude skill
 
-`skills/slate/SKILL.md` makes Claude the art director: design principles (one idea and one hero per page, show then say, less text, real data only), the primitives, a process that ends with looking at every page like a reader, and worked examples to learn from. It is linked into `~/.claude/skills/slate`.
+`skills/slate/SKILL.md` makes Claude the art director: design principles (one idea and one hero per page, show then say, less text, real data only), the primitives, a process that ends with looking at every page like a reader, and worked examples to learn from. To use it with Claude Code, put the skill where Claude finds skills:
+
+```bash
+git clone https://github.com/cunicopia-dev/slate
+mkdir -p ~/.claude/skills && cp -r slate/skills/slate ~/.claude/skills/
+```
 
 ## License
 

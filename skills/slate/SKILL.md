@@ -7,7 +7,7 @@ description: Design slides, diagrams and decks that teach at a glance: big numbe
 
 You are the art director. slate is your studio: it gives you a page grid, a theme, layout engines, the official icon packs and renderers. The built-in components are **primitives and starting points**, not templates to fill in. Compose them, combine them, or draw something new on the canvas when the story needs it.
 
-The tool lives at `/mnt/x/code/slate` (repo cunicopia-dev/slate); run it as `/mnt/x/code/slate/.venv/bin/slate`.
+Run it as `slate` (install: `pipx install slate-studio`; check with `slate --help`). If the command is missing, install it before designing anything. Example specs and their images live in the slate repo (github.com/cunicopia-dev/slate) under `examples/` and `images/`.
 
 ## What makes a page worth looking at
 
