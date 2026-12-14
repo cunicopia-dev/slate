@@ -15,8 +15,6 @@ for crossings and bends. A layout that drops an edge is never chosen.
 """
 from __future__ import annotations
 
-import json
-import subprocess
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
@@ -24,7 +22,6 @@ from .scene import Box, char_w, line_h, wrap_to
 from .spec import Architecture, Group, Node
 from .themes import Theme
 
-ROOT = Path(__file__).resolve().parent.parent
 GROUP_HEAD = 46   # room for a group's icon and label
 PAD = 28          # inside a group
 LANE_GAP = 40     # between stacked lanes: the gutter rows edges run through
@@ -143,11 +140,8 @@ def _elk_graph(d: Architecture, t: Theme, layer_gap: float, node_gap: float, ord
 
 
 def _run(graphs: list[dict]) -> list[dict]:
-    run = subprocess.run(["node", str(ROOT / "slate" / "elk.mjs")], input=json.dumps(graphs),
-                         capture_output=True, text=True, cwd=ROOT, check=False)
-    if run.returncode:
-        raise RuntimeError("ELK layout failed: " + run.stderr.strip()[-800:])
-    return json.loads(run.stdout)
+    from .elk import layout_batch
+    return layout_batch(graphs)
 
 
 def _parse(d: Architecture, out: dict, t: Theme) -> Layout | None:

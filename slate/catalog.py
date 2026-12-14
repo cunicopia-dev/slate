@@ -15,7 +15,8 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-ICONS = Path(__file__).resolve().parent.parent / "icons"
+_HERE = Path(__file__).resolve().parent
+ICONS = _HERE / "icons" if (_HERE / "icons").is_dir() else _HERE.parent / "icons"  # installed wheel, or a checkout
 
 ALIASES = {
     "aws.s3": "aws.simple-storage-service",

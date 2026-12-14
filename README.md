@@ -16,10 +16,9 @@ Drawn by hand on the `canvas` primitive (`examples/canvas.json`), all from real 
 | ![2x2](images/canvas-3-two-by-two.png) | ![Mixed](images/canvas-4-mixed-number-and-table.png) |
 
 ```bash
-uv venv && uv pip install -e .   # Python 3.11+, and cairo for PNGs
-npm install                      # ELK, the graph layout engine
-.venv/bin/slate render examples/osrsatlas.json
-.venv/bin/slate icons lambda
+pipx install slate-studio        # or: uv venv && uv pip install -e .   (Python 3.11+, cairo for PNGs)
+slate render examples/osrsatlas.json
+slate icons lambda
 ```
 
 ## How it works
@@ -39,7 +38,7 @@ flowchart LR
 
 - **Page grid** (`slate/compose.py`): every page is a title band across the full width, then a body. The component's region and the optional steps panel share one top edge, and the region's left edge is the title's. Sizes scale with the canvas, so 1280x720 reads like 1920x1080.
 - **Components** (`slate/components/`): each one turns one kind of content into shapes that fill its region. Pillars and capabilities grow their type until the fullest card or row is nearly full. Architecture is laid out by `slate/layout.py`.
-- **Architecture layout** (`slate/layout.py`): candidates from ELK's layered algorithm (the engine draw.io uses), varying direction, spacing, node order and placement, plus a lanes layout: when a region holds two or more role groups, each is laid out on its own and they are stacked. Edges between lanes get several candidate routes each (out of the top, bottom or a side; in through the facing or a free side), and a local search picks routes to minimise crossings with every line on the page, then bends and length. Shared corridors then try every ordering of their tracks, and edge labels go wherever no other line runs. Every candidate is scored on the scale it can be drawn at, less crossings and bends; one that drops an edge is never chosen.
+- **Architecture layout** (`slate/layout.py`): candidates from ELK's layered algorithm (the engine draw.io uses, vendored and run in-process through an embedded V8, so no Node is needed), varying direction, spacing, node order and placement, plus a lanes layout: when a region holds two or more role groups, each is laid out on its own and they are stacked. Edges between lanes get several candidate routes each (out of the top, bottom or a side; in through the facing or a free side), and a local search picks routes to minimise crossings with every line on the page, then bends and length. Shared corridors then try every ordering of their tracks, and edge labels go wherever no other line runs. Every candidate is scored on the scale it can be drawn at, less crossings and bends; one that drops an edge is never chosen.
 - **Shapes** (`slate/scene.py`): components emit rects, text, icons, lines and numbered badges in page coordinates. Renderers (`slate/render/`) only draw shapes, so a new component never touches a renderer. draw.io output keeps groups as real containers and edges as real connectors.
 - **Look** (`slate/themes.py`): one restrained enterprise style. AWS group conventions for architecture; official icons carry the colour.
 - **Icons** (`slate/catalog.py`, `icons/aws/`): the official AWS Architecture Icons, release 2026-07-31 (303 services, 419 resources, 47 general, 13 groups, 26 categories), with stable ids like `aws.lambda`. AWS's terms govern their use. Azure and GCP packs go in `icons/azure/` and `icons/gcp/` the same way.
