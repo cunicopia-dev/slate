@@ -9,6 +9,7 @@ Vendored: slate/vendor/elk.bundled.js (elkjs, EPL-2.0, see ELK-LICENSE.md).
 """
 from __future__ import annotations
 
+import atexit
 import json
 from functools import lru_cache
 from pathlib import Path
@@ -28,6 +29,8 @@ function __drain() { var n = 0; while (__q.length && n < 1e7) { var f = __q.shif
 def _ctx():
     from py_mini_racer import MiniRacer
     ctx = MiniRacer()
+    # On Python 3.13, an open V8 context hangs the interpreter at exit; close it first.
+    atexit.register(ctx.close)
     ctx.eval(_SHIM)
     ctx.eval((VENDOR / "elk.bundled.js").read_text())
     ctx.eval("var __elk = new module.exports();")
