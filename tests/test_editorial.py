@@ -106,3 +106,18 @@ def test_glow_on_a_dashed_frame_is_solid():
     out = _glow('<rect x="0" y="0" width="9" height="9" stroke="#0f0" stroke-width="3" stroke-dasharray="7 5"/>', "#0f0", 3)
     halos = out.split("/>")[:3]
     assert all("dasharray" not in h for h in halos) and out.count("stroke-dasharray") == 1
+
+
+def test_check_notes_absolutes_but_not_in_code(tmp_path):
+    from slate.check import notes
+    d = json.loads(DECK.read_text())
+    d["pages"][0]["title"] = "It logs every call and `never_fails()`"
+    found = notes(write(tmp_path, d))
+    assert found and found[0].startswith("pages[0].title: says 'every'")
+    assert not any("never" in n for n in found if n.startswith("pages[0].title"))
+
+
+def test_reference_decks_make_no_absolute_claims():
+    from slate.check import notes
+    for name in ("mcp-audit-chain", "mcp-app-kit"):
+        assert notes(str(ROOT / "examples" / f"{name}.json")) == [], name

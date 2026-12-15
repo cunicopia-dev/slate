@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -117,3 +118,35 @@ def check(path: str) -> list[str]:
             if at and at not in targets:
                 errors.append(f"pages[{i}].steps[{n - 1}]: points at '{at}', which isn't on the page")
     return errors
+
+
+ABSOLUTE = re.compile(r"\b(every|everything|never|always|only|nothing|nobody|no one|all|guarantees?|guaranteed|impossible|completely|entirely)\b", re.I)
+
+
+def _absolutes(where: str, text) -> list[str]:
+    if not isinstance(text, str):
+        return []
+    plain = re.sub(r"`[^`]*`", "", text)          # code says what it says
+    found = sorted({m.group(0).lower() for m in ABSOLUTE.finditer(plain)})
+    return [f"{where}: says {', '.join(repr(f) for f in found)}; is that true without exception? Say the real scope."] if found else []
+
+
+def notes(path: str) -> list[str]:
+    """Words worth a second look: absolutes in what a page claims. Advice, never a failure."""
+    try:
+        d = normalise(json.loads(Path(path).read_text()))
+    except (json.JSONDecodeError, OSError):
+        return []
+    out = []
+    for i, p in enumerate(d.get("pages", [])):
+        for f in ("title", "subtitle", "why", "note"):
+            out += _absolutes(f"pages[{i}].{f}", p.get(f))
+        comps = p.get("components") or ([p["component"]] if "component" in p else [])
+        for c in comps:
+            for j, sh in enumerate(c.get("shapes", []) if isinstance(c, dict) else []):
+                for f in ("text", "subtext", "label", "sublabel"):
+                    out += _absolutes(f"pages[{i}] shape {j + 1} {f}", sh.get(f))
+                for f in ("labels", "captions"):
+                    for k, v in enumerate(sh.get(f, []) or []):
+                        out += _absolutes(f"pages[{i}] shape {j + 1} {f}[{k}]", v)
+    return out

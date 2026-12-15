@@ -11,41 +11,53 @@ Run it as `slate` (install: `pipx install slate-studio`, or `pipx install -e /mn
 
 ## A deck is one system at three altitudes
 
-Every system deck is the same thing seen from three heights. Each page carries its altitude in `view`:
+A system deck shows the same thing from three heights. Each page carries its altitude in `view`:
 
 - **functional**: what it does for people, in their words. Drawn as the story of one real case moving through it. No code.
 - **hybrid**: the same flow with the real parts named: the functions, classes, commands and stores a builder touches.
-- **technical**: the mechanism. The data shape, the algorithm, the guarantees, and the honest limits.
+- **technical**: the mechanism. The data shape, the algorithm, what it guarantees and where it stops.
 
-The pages repeat the same motif at each height (the audit-chain deck has a chain on every page), so a reader feels the zoom.
+The pages repeat one motif at each height (the audit-chain deck has a chain on each page), so a reader feels the zoom.
 
-## Every page says what, why and how
+## Each page says what, why and how, to a newcomer
 
-- `title` is the **claim**: a sentence the reader could repeat to someone else, with one word in `*emphasis*`. "Every tool call gets a *receipt* first." Never a topic like "Overview".
-- `subtitle` is **what**: the thing, in one plain sentence.
-- `why` is **why**: the stake for the reader. It sits beside the claim as a margin note.
+Write for a reader who has never heard of the project and may not know the field's terms. They should finish the page able to say what the thing is.
+
+- `title` names the thing and says what it does, in plain words, with one word in `*emphasis*`. "mcp-audit-chain keeps a record of what an AI agent *did*." For hybrid and technical pages, say what the page explains: "How mcp-audit-chain *fits into* an MCP server." A slogan that only makes sense once you know the product ("A tool answer you can click") doesn't name anything; rewrite it.
+- `subtitle` is **what**: the thing in one or two sentences. Explain each term a newcomer might not know the first time it appears: "A library for MCP servers, the programs that give an AI agent tools such as email."
+- `why` is **why**: the reader's stake, in their terms.
 - The drawing is **how**.
 
-`slate check` refuses a page with a `view` and no `subtitle` or `why`.
+The frame shows the title across the page, with What and Why labelled side by side under it. `slate check` refuses a page with a `view` and no `subtitle` or `why`.
+
+## Say exactly what's true
+
+Claims carry their real scope. Absolutes ("every", "never", "always", "only", "all", "nothing", "guaranteed") are usually false somewhere, and the reader can't tell where. Look up the edge case and write the scoped claim instead:
+
+- not "Every tool call gets a receipt", which misses calls the SDK refuses before a handler runs, but "It writes each tool call to a log before the tool runs".
+- not "The page reaches your server only through the host", which is wrong once `connectDomains` lists a domain, but "The page's tool calls go through the host".
+- not "It signs nothing", but "It doesn't sign rows".
+
+An absolute is fine when the source code makes it true and the page says the scope ("The bridge ignores messages from other windows"). `slate check` prints a note for each absolute word it finds in what a page says; answer each one.
 
 ## How you work
 
-1. **Read the real thing first**: the README, the source, the actual rows, commands and errors. Every label, number and hash on a page must be true. Write down what, why and the claim for each of the three views before any JSON.
+1. **Read the real thing first**: the README, the source, the actual rows, commands and errors, including the limits and edge cases. Each label, number and hash on a page must be true. Write down the title, what and why for each of the three views before any JSON, and read them as a newcomer would.
 2. **Find the motif**: the one physical object the system is about (a chain, a receipt, a sandbox, a pipe, a vault) and draw it, instead of boxes with nouns in them. `slate glyphs` lists the drawn objects: `agent person server database envelope anchor lock key file terminal window chat cloud shield clock check cross frame bolt branch package phone house`. A `chain` draws real links and can break one.
 3. **Pick one hero per page** and make it physically bigger, brighter or glowing. Accent (`accent`) marks the path that works; `danger` marks what breaks or is refused. Everything else stays quiet (`muted`, `dim`).
-4. **Write the deck** on a `canvas` with `"grid": "px"`: positions are pixels of a 1920-wide page, measured from the drawing area's top-left (it starts under the header, about 300px down, and is about 1728 by 700). Let objects bleed off the edges when they continue (a chain running off both sides).
-5. **Check, render, look**: `slate check deck.json`, then `slate render deck.json`. Open every PNG and read it like a stranger: is the claim the first thing you read? Does the hero land second? Does anything collide, wrap badly or crowd the edge? Fix and re-render; it's cheap.
-6. **Show the PNGs** and give the `.drawio` path: everything stays editable.
+4. **Write the deck** on a `canvas` with `"grid": "px"`: positions are pixels of a 1920-wide page, measured from the drawing area's top-left (it starts under the header, about 340px down, and is about 1728 by 660). Let objects bleed off the edges when they continue (a chain running off both sides).
+5. **Check, render, look**: `slate check deck.json` (fix each problem, answer each note), then `slate render deck.json`. Open each PNG and read it like a stranger: does the title say what the thing is? Is anything assumed that the page doesn't explain? Does the hero land after the title? Does anything collide, wrap badly or crowd the edge? Fix and re-render; it's cheap.
+6. **Show the PNGs** and give the `.drawio` path: the deck stays editable.
 
-## The worked example
+## The worked examples
 
 `examples/mcp-audit-chain.json` (images `images/mcp-audit-chain-*.png` in the slate repo) explains a hash-chained audit log in three views, theme `noir`. Read the JSON beside its images before designing a new deck.
 
-1. **Functional**, "Every tool call gets a *receipt* first." An agent, your server, a glowing "Write it down first" gate, the tool (an envelope), a result row. A red branch: "no record, no call". Under it all runs the ledger, a chain of links labelled call, result, denied, with a ghost link for the next row. Five numbered jobs in small mono labels.
-2. **Hybrid**, "One wrapper, four stores, *one chain*." The server panel with the `auditTools` bracket around its tools, the auditor with `run()`, `deny()` and `summarizeArgs()`, four interchangeable stores, the CLI verbs, and a chain hanging down to an anchor.
-3. **Technical**, "Each row is *sealed* to the one before." Two rows drawn as big links with their real fields, an arrow from row 6's `row_hash` to row 7's `prev_hash`, the formula, the five append steps under one lock, and what verify catches.
+1. **Functional**, "mcp-audit-chain keeps a record of what an AI agent *did*." An agent, your server, a glowing "Write it down first" gate, the tool (an envelope), a result row. A red branch: "no record, no call". Under it runs the ledger, a chain of links labelled call, result, denied, with a ghost link for the next row. Five numbered jobs in small mono labels.
+2. **Hybrid**, "How mcp-audit-chain *fits into* an MCP server." The server panel with the `auditTools` bracket around its tools, the auditor with `run()`, `deny()` and `summarizeArgs()`, four interchangeable stores, the CLI verbs, and a chain hanging down to an anchor.
+3. **Technical**, "How the log shows edits: rows are *chained by hash*." Two rows drawn as big links with their real fields, an arrow from row 6's `row_hash` to row 7's `prev_hash`, the formula, the five append steps under one lock, what verify catches, and what it doesn't do.
 
-`examples/mcp-app-kit.json` (theme `paper`) is the second reference: a different system, a different motif (a frame inside the chat), and the same three altitudes. Two decks never share a shape; they share the method.
+`examples/mcp-app-kit.json` (theme `paper`) is the second reference: a different system, a different motif (a frame inside the chat), and the same three altitudes. Two decks share the method, not the shape.
 
 ## The pieces
 

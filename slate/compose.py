@@ -87,18 +87,18 @@ def place(c, region: Box, t: Theme, u: float):
 
 
 def editorial_header(p: Page, t: Theme, w: int, h: int, index: int, total: int, deck: str):
-    """The editorial frame: an eyebrow, the claim, what it is, and why it matters.
+    """The editorial frame: an eyebrow, the claim, then what it is and why it matters, side by side.
 
       DECK · 1 / 3 · FUNCTIONAL
-      Every tool call gets a *receipt* first.          WHY
-      What it is, in a sentence.                        Why anyone should care.
+      mcp-audit-chain keeps a record of what an AI agent *did*.
+      WHAT                                        WHY
+      What it is, glossing any jargon.            The reader's stake in it.
     """
     u = w / 1920
     m = round(96 * u)
     top = round(60 * u)
-    why_w = round(430 * u) if p.why else 0
-    left_w = w - 2 * m - (why_w + round(72 * u) if why_w else 0)
-    shapes = [Halo(m + 520 * u, 150 * u, 1150 * u, 330 * u, t.background, 0.94)]
+    full = w - 2 * m
+    shapes = [Halo(m + 600 * u, 170 * u, 1300 * u, 360 * u, t.background, 0.94)]
     parts = [f"*{p.eyebrow or deck}*"] if (p.eyebrow or deck) else []
     if not p.eyebrow and total > 1:
         parts.append(f"{index} / {total}")
@@ -107,33 +107,33 @@ def editorial_header(p: Page, t: Theme, w: int, h: int, index: int, total: int, 
     common = dict(markup=True, em=t.accent, strong=t.ink or t.title, alarm=t.danger, code_family=t.mono)
     y = top
     if parts:
-        eb = Text(m, y, left_w, "  ·  ".join(parts), 18 * u, t.dim, family=t.mono, weight=500, tracking=3 * u,
+        eb = Text(m, y, full, "  ·  ".join(parts), 18 * u, t.dim, family=t.mono, weight=500, tracking=3 * u,
                   upper=True, **common)
         shapes.append(eb)
         y += eb.h + 6 * u
     if p.title:
-        # a claim reads best on one line: shrink it toward 64px before letting it wrap
-        for px in (80, 76, 72, 68, 64, 80):
-            claim = Text(m - 4 * u, y, left_w, p.title, px * u, t.ink or t.title, family=t.display, leading=1.06,
+        # a claim reads best on one line: shrink it toward 60px before letting it wrap
+        for px in (80, 76, 72, 68, 64, 60, 80):
+            claim = Text(m - 4 * u, y, full, p.title, px * u, t.ink or t.title, family=t.display, leading=1.06,
                          em_italic=True, code_color=t.ink or t.title, **common)
             if len(claim.layout()) == 1:
                 break
         shapes.append(claim)
-        y += claim.h + 14 * u
-    if p.subtitle:
-        what = Text(m, y, left_w, p.subtitle, 25 * u, t.muted, family=t.body, leading=1.4,
-                    code_color=t.text, **common)
-        shapes.append(what)
-        y += what.h
+        y += claim.h + 18 * u
     bottom = y
-    if p.why:
-        x = w - m - why_w
-        wy = top + 40 * u
-        shapes.append(Text(x, wy, why_w, "Why", 15 * u, t.accent, family=t.mono, weight=500, tracking=3 * u, upper=True))
-        why = Text(x, wy + 30 * u, why_w, p.why, 20 * u, t.muted, family=t.body, leading=1.45, code_color=t.text, **common)
-        shapes.append(why)
-        bottom = max(bottom, why.y + why.h)
-    return shapes, bottom + round(44 * u)
+    cols = [("What", p.subtitle), ("Why", p.why)]
+    cols = [(k, v) for k, v in cols if v]
+    if cols:
+        gap = round(72 * u)
+        widths = [full * 0.56, full * 0.44 - gap] if len(cols) == 2 else [full * 0.72]
+        x = m
+        for (name, text), cw in zip(cols, widths):
+            shapes.append(Text(x, y, cw, name, 14 * u, t.accent, family=t.mono, weight=500, tracking=3 * u, upper=True))
+            body = Text(x, y + 26 * u, cw, text, 21 * u, t.muted, family=t.body, leading=1.45, code_color=t.text, **common)
+            shapes.append(body)
+            bottom = max(bottom, body.y + body.h)
+            x += cw + gap
+    return shapes, bottom + round(40 * u)
 
 
 def page_scene(p: Page, t: Theme, index: int = 1, total: int = 1, deck: str = "") -> Scene:

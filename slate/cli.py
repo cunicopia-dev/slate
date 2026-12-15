@@ -84,6 +84,9 @@ def main(argv=None) -> None:
             print("slate:", msg)
         if problems:
             sys.exit(1)
+        from .check import notes
+        for msg in notes(a.spec):
+            print("slate: note:", msg)
         print(f"{a.spec}: ok")
     elif a.cmd == "glyphs":
         from .glyphs import GLYPHS

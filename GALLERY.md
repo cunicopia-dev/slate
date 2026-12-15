@@ -4,7 +4,7 @@ Every example in `examples/`, with what it shows. Render any of them with `slate
 
 ## Three views of one system
 
-[`examples/mcp-audit-chain.json`](examples/mcp-audit-chain.json) explains a tamper-evident audit log for MCP tool calls at three altitudes, theme `noir`. Each page says what (subtitle), why (beside the claim) and how (the drawing), and a chain runs through all three.
+[`examples/mcp-audit-chain.json`](examples/mcp-audit-chain.json) explains a tamper-evident audit log for MCP tool calls at three altitudes, theme `noir`. Each page says what (subtitle), why and how (the drawing), and a chain runs through the three pages.
 
 **1. Functional.** One real case: an agent asks to send an email. The call is written down before the tool runs, a refused branch shows "no record, no call", and every row drops a link into the ledger. `glyph`, `chain`, pill `rect`s with a glow, numbered `label` texts.
 
@@ -34,7 +34,7 @@ Every example in `examples/`, with what it shows. Render any of them with `slate
 
 ![hybrid](images/mcp-app-kit-2-hybrid.png)
 
-**3. Technical.** The locked frame inside the host page, the JSON-RPC messages across its edge, the host as the only holder of the session, and the lessons built into the bridge.
+**3. Technical.** The sandboxed frame inside the host page, the JSON-RPC messages across its edge, the host holding the user's session, and the lessons built into the bridge.
 
 ![technical](images/mcp-app-kit-3-technical.png)
 
