@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import re
 
-from .scene import Badge, Box, Rect, Scene, Text, line_h
+from .scene import Badge, Box, Halo, Line, Rect, Scene, Text, line_h
 from .spec import Architecture, Canvas, Capabilities, Page, Pillars
 from .themes import Theme
 
@@ -86,27 +86,99 @@ def place(c, region: Box, t: Theme, u: float):
     return fn(c, region, t, u)
 
 
-def page_scene(p: Page, t: Theme) -> Scene:
+def editorial_header(p: Page, t: Theme, w: int, h: int, index: int, total: int, deck: str):
+    """The editorial frame: an eyebrow, the claim, what it is, and why it matters.
+
+      DECK · 1 / 3 · FUNCTIONAL
+      Every tool call gets a *receipt* first.          WHY
+      What it is, in a sentence.                        Why anyone should care.
+    """
+    u = w / 1920
+    m = round(96 * u)
+    top = round(60 * u)
+    why_w = round(430 * u) if p.why else 0
+    left_w = w - 2 * m - (why_w + round(72 * u) if why_w else 0)
+    shapes = [Halo(m + 520 * u, 150 * u, 1150 * u, 330 * u, t.background, 0.94)]
+    parts = [f"*{p.eyebrow or deck}*"] if (p.eyebrow or deck) else []
+    if not p.eyebrow and total > 1:
+        parts.append(f"{index} / {total}")
+    if not p.eyebrow and p.view:
+        parts.append(p.view)
+    common = dict(markup=True, em=t.accent, strong=t.ink or t.title, alarm=t.danger, code_family=t.mono)
+    y = top
+    if parts:
+        eb = Text(m, y, left_w, "  ·  ".join(parts), 18 * u, t.dim, family=t.mono, weight=500, tracking=3 * u,
+                  upper=True, **common)
+        shapes.append(eb)
+        y += eb.h + 6 * u
+    if p.title:
+        # a claim reads best on one line: shrink it toward 64px before letting it wrap
+        for px in (80, 76, 72, 68, 64, 80):
+            claim = Text(m - 4 * u, y, left_w, p.title, px * u, t.ink or t.title, family=t.display, leading=1.06,
+                         em_italic=True, code_color=t.ink or t.title, **common)
+            if len(claim.layout()) == 1:
+                break
+        shapes.append(claim)
+        y += claim.h + 14 * u
+    if p.subtitle:
+        what = Text(m, y, left_w, p.subtitle, 25 * u, t.muted, family=t.body, leading=1.4,
+                    code_color=t.text, **common)
+        shapes.append(what)
+        y += what.h
+    bottom = y
+    if p.why:
+        x = w - m - why_w
+        wy = top + 40 * u
+        shapes.append(Text(x, wy, why_w, "Why", 15 * u, t.accent, family=t.mono, weight=500, tracking=3 * u, upper=True))
+        why = Text(x, wy + 30 * u, why_w, p.why, 20 * u, t.muted, family=t.body, leading=1.45, code_color=t.text, **common)
+        shapes.append(why)
+        bottom = max(bottom, why.y + why.h)
+    return shapes, bottom + round(44 * u)
+
+
+def page_scene(p: Page, t: Theme, index: int = 1, total: int = 1, deck: str = "") -> Scene:
     w, h = parse_size(p.size)
     g = Grid(w, h, p)
     sc = Scene(w, h, t.background)
-    if p.title:
+    if t.editorial:
+        if t.texture:
+            sc.texture = {"opacity": t.texture, "color": t.texture_color, "family": t.mono, "seed": index}
+        head, body_top = editorial_header(p, t, w, h, index, total, deck)
+        sc.add(*head)
+        m = round(96 * g.u)
+        g.margin = m
+        g.body = Box(m, body_top, w - 2 * m, h - round(64 * g.u) - body_top)
+        if g.panel:
+            pw = round(g.body.w * 0.27)
+            g.panel = Box(g.body.right - pw, g.body.y, pw, g.body.h)
+            g.region = Box(g.body.x, g.body.y, g.body.w - pw - g.gutter, g.body.h)
+        else:
+            g.region = g.body
+    elif p.title:
         sc.add(Text(g.margin, g.title_y, g.body.w, p.title, g.title_size, t.title, bold=True))
         if p.subtitle:
             sc.add(Text(g.margin, g.subtitle_y, g.body.w * 0.75, p.subtitle, g.subtitle_size, t.muted))
 
     # several components share the region left to right, by span
-    total = sum(part.span for part in p.parts)
+    total_span = sum(part.span for part in p.parts)
     free = g.region.w - g.gutter * (len(p.parts) - 1)
     x, anchors = g.region.x, {}
     for part in p.parts:
-        w = free * part.span / total
-        shapes, a, stats = place(part.component, Box(x, g.region.y, w, g.region.h), t, g.u)
+        pw = free * part.span / total_span
+        shapes, a, stats = place(part.component, Box(x, g.region.y, pw, g.region.h), t, g.u)
         sc.add(*shapes)
         anchors.update(a)
         sc.stats.update({(f"{part.component.type} {k}" if len(p.parts) > 1 else k): v for k, v in stats.items()})
-        x += w + g.gutter
+        x += pw + g.gutter
 
+    if t.editorial:   # components drawn for white pages: their edge-label chips take the page colour
+        for sh in sc.shapes:
+            if isinstance(sh, Line) and sh.label_bg == "#FFFFFF":
+                sh.label_bg, sh.label_color = t.background, t.muted
+
+    ring = t.background if t.editorial else "#FFFFFF"
+    num = t.background if t.editorial else "#FFFFFF"
+    fam = t.mono if t.editorial else ""
     if g.panel:
         # steps: a light note beside the component, top-aligned with it, only as tall as its steps
         pad = round(28 * g.u)
@@ -117,17 +189,29 @@ def page_scene(p: Page, t: Theme) -> Scene:
         items = []
         for n, s in enumerate(p.steps, 1):
             text = s.get("text", "") if isinstance(s, dict) else s
-            body = Text(text_x, y, text_w, text, g.step_size, t.text)
+            if t.editorial:
+                body = Text(text_x, y, text_w, text, g.step_size, t.text, family=t.body, leading=1.4, markup=True,
+                            em=t.accent, strong=t.ink, alarm=t.danger, code_family=t.mono, code_color=t.ink)
+            else:
+                body = Text(text_x, y, text_w, text, g.step_size, t.text)
             items.append((n, s, body, y))
             y += max(body.h, 2 * r) + round(22 * g.u)
         panel_h = y - g.panel.y - round(22 * g.u) + pad
-        sc.add(Rect(g.panel.x, g.panel.y, g.panel.w, min(panel_h, g.panel.h), fill=t.soft))
+        sc.add(Rect(g.panel.x, g.panel.y, g.panel.w, min(panel_h, g.panel.h), fill=t.soft,
+                    radius=round(18 * g.u) if t.editorial else 0))
         for n, s, body, top in items:
-            sc.add(Badge(g.panel.x + pad + r, top + r * 0.75, n, t.badge, r), body)
+            sc.add(Badge(g.panel.x + pad + r, top + r * 0.75, n, t.badge, r, ring, num, fam), body)
             at = s.get("at") if isinstance(s, dict) else None
             if at:
                 if at not in anchors:
                     raise ValueError(f"step {n} points at '{at}', which isn't on the page")
                 ax, ay = anchors[at]
-                sc.add(Badge(ax, ay, n, t.badge, r))
+                sc.add(Badge(ax, ay, n, t.badge, r, ring, num, fam))
+    if p.note and t.editorial:
+        note = Text(w - g.margin - 700 * g.u, 0, 700 * g.u, p.note, 17 * g.u, t.dim, family=t.body, align="right",
+                    leading=1.4, markup=True, em=t.accent, strong=t.muted, code_family=t.mono, code_color=t.muted)
+        note.y = h - round(40 * g.u) - note.h
+        sc.add(note)
+    elif p.note:
+        sc.add(Text(g.margin, h - g.margin * 0.75, g.body.w, p.note, 15 * g.u, t.muted))
     return sc

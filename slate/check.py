@@ -1,8 +1,8 @@
 """slate check: validate a deck without rendering, naming the exact field.
 
 Three passes: the JSON Schema (slate/schema.json), the loader's own rules
-(ids, groups, edges), and references (icon ids exist; every step points at
-something on its page).
+(ids, groups, edges), and references (icon and glyph names exist; every step
+points at something on its page; a page that names its view says what and why).
 """
 from __future__ import annotations
 
@@ -11,7 +11,10 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
+import difflib
+
 from . import catalog, spec
+from .glyphs import GLYPHS
 
 SCHEMA = Path(__file__).resolve().parent / "schema.json"
 
@@ -96,10 +99,19 @@ def check(path: str) -> list[str]:
             elif c.type == "canvas":
                 icons = [s["icon"] for s in c.shapes if s.get("kind") == "icon"]
                 targets |= {s["id"] for s in c.shapes if s.get("id")}
+                for s in c.shapes:
+                    if s.get("kind") == "glyph" and s.get("name") not in GLYPHS:
+                        near = difflib.get_close_matches(str(s.get("name")), GLYPHS, 3)
+                        errors.append(f"pages[{i}]: no glyph '{s.get('name')}'"
+                                      + (f"; did you mean {', '.join(near)}?" if near else f"; glyphs: {', '.join(sorted(GLYPHS))}"))
             for icon in icons:
                 if icon not in known:
                     near = catalog.suggest(icon)
                     errors.append(f"pages[{i}]: no icon '{icon}'" + (f"; did you mean {', '.join(near)}?" if near else ""))
+        if p.view:
+            missing = [f for f, v in (("subtitle (what it is)", p.subtitle), ("why", p.why)) if not v]
+            if missing:
+                errors.append(f"pages[{i}]: a {p.view} view says what, why and how; add {' and '.join(missing)}")
         for n, s in enumerate(p.steps, 1):
             at = s.get("at") if isinstance(s, dict) else None
             if at and at not in targets:

@@ -1,12 +1,14 @@
 # slate
 
-**Diagrams and decks that teach at a glance, from a small JSON file.**
+**Architecture pages with a point of view, from a small JSON file.**
 
-Describe what a page should say: a system's architecture, what a product does, one number that matters. slate lays it out to fill the page and draws it with the official AWS icons. You get an editable draw.io deck (a tab per page), plus an SVG and a PNG of every page.
+Most architecture diagrams are correct and dead: boxes, nouns, arrows. slate draws a system the way you'd explain it to someone you wanted to convince. Every page says **what** the thing is, **why** it matters and **how** it works. A deck shows the same system at three heights: **functional** (what it does for people), **hybrid** (the parts a builder touches) and **technical** (the mechanism and its limits). It draws real objects (a chain that snaps, an envelope, a server, an anchor) in real type.
 
-![A three-page deck: what it is, what makes it work, how it's built](images/osrsatlas-3-how-its-built.png)
+![Every tool call gets a receipt first: the functional view of mcp-audit-chain](images/mcp-audit-chain-1-functional.png)
 
-It works by hand, and it works even better with Claude: the included skill turns Claude into an art director who designs the pages, checks them like a reader, and keeps text to a minimum.
+You get an editable draw.io deck (a tab per page) plus an SVG and a PNG of every page. The fonts ship with slate, so a page looks the same everywhere. It also does AWS architecture with the official icons.
+
+It works by hand, and better with Claude: the included skill makes Claude the art director and the explainer. It reads the real source, finds the system's one physical motif, and checks every page like a stranger would.
 
 ## Install
 
@@ -14,7 +16,7 @@ It works by hand, and it works even better with Claude: the included skill turns
 pipx install slate-studio
 ```
 
-Python 3.11 or newer. PNG output uses Cairo (`brew install cairo` on macOS; most Linux systems have it). No Node, no browser.
+Python 3.11 or newer. PNG output uses Cairo (`brew install cairo` on macOS; most Linux systems have it). No Node, no browser, no fonts to install.
 
 ## Your first page
 
@@ -51,30 +53,46 @@ No coordinates, no colours: slate places everything. Open `site.drawio` in [draw
 
 Find icons with `slate icons <word>`, for example `slate icons queue`.
 
+## Three views of one system
+
+[`examples/mcp-audit-chain.json`](examples/mcp-audit-chain.json) explains a tamper-evident audit log for MCP tool calls, theme `noir`:
+
+| functional | hybrid | technical |
+|---|---|---|
+| ![functional](images/mcp-audit-chain-1-functional.png) | ![hybrid](images/mcp-audit-chain-2-hybrid.png) | ![technical](images/mcp-audit-chain-3-technical.png) |
+| "Every tool call gets a *receipt* first." One case, an agent sending an email, moving through the system and dropping links into the ledger. | "One wrapper, four stores, *one chain*." The same flow with the real parts: `auditTools`, the `Auditor`'s methods, four stores, the CLI. | "Each row is *sealed* to the one before." Two real rows as links, the hash formula, the append under one lock, what a check catches. |
+
+Each page has a claim (`title`), a what (`subtitle`), a why (`why`) and its altitude (`view`). `slate check` refuses a view that skips the what or the why.
+
 ## What you can put on a page
 
-Every page holds one or more **primitives**. They're starting points, not templates.
+**Themes**: `noir` (dark, a faint wall of hex, steel and one acid accent), `paper` (the same voice on warm paper, for docs read in light mode) and `enterprise` (white and navy with official AWS icons). `noir` and `paper` frame each page editorially: an eyebrow (`deck · 1 / 3 · functional`), the claim in Newsreader Display, the what in Inter, the why beside them, and code in JetBrains Mono.
 
-| Primitive | Use it for | Example |
-|---|---|---|
-| `architecture` | How a system is built: official AWS icons, groups (cloud, region, VPC, subnets), arrows. Laid out and routed automatically; role groups ("serving", "data refresh") stack as lanes. | [osrsatlas p3](images/osrsatlas-3-how-its-built.png) |
-| `capabilities` | What something does, and what makes each part work: plain-words rows mapped to the services behind them. | [osrsatlas p2](images/osrsatlas-2-what-makes-it-work.png) |
-| `pillars` | What it is and why it exists: a few cards, each able to lead with a big number. | [osrsatlas p1](images/osrsatlas-1-what-it-is.png) |
-| `canvas` | Anything else: big numbers, timelines, 2x2s, journeys. Text, boxes, circles, icons, arrows and numbered markers on a grid, in the theme's colours and type sizes. | [canvas examples](GALLERY.md#canvas) |
+![The same page on paper](images/mcp-audit-chain-paper.png)
 
-Pages can hold several primitives side by side (`"components"` with a `"span"` each), take `"steps"` (numbered notes on the right that point at things on the page), and any size: 1920x1080 by default, or `1280x720`, `4:3`, `a4`, `letter`, or any `WxH`.
+**The canvas** is where most pages live. Place shapes in pixels of a 1920-wide page (`"grid": "px"`) or on a grid:
+
+| Shape | Use it for |
+|---|---|
+| `glyph` | A drawn object instead of a box: `agent`, `server`, `database`, `envelope`, `anchor`, `lock`, `key`, `terminal`, `window`, `chat`, `cloud`, `shield`, `branch`, `package` and more (`slate glyphs`). |
+| `chain` | Links of drawn metal. Label them, light one, break one, leave a ghost for the next. Lines can point at a single link. |
+| `rect` | Panels, pills and gates, with an optional glow or a metal stroke. |
+| `text` | Claims, captions, labels and code. Markup: `*emphasis*`, `**strong**`, `` `code` ``, `!!alarm!!`. |
+| `line` | Flow: straight, through `via` points, curved, dashed, glowing, labelled. |
+| `halo` | Soft light behind the hero. |
+| `icon`, `circle`, `badge` | Official AWS icons, dots, numbered markers. |
+
+**Built-in components**, when they fit: `architecture` (AWS icons, groups and edges, laid out and routed automatically), `capabilities` (what it does, mapped to the services behind it) and `pillars` (cards that can lead with a big number). Pages can hold several side by side, take numbered `"steps"` that point at things, and come in any size.
 
 See every example with its spec in the **[gallery](GALLERY.md)**. The full spec is `slate/schema.json`; point your editor at it with `"$schema"` for autocomplete.
 
 ## Design principles
 
-slate's look is deliberately restrained: white ground, navy and slate type, one accent, official icons carrying the colour. The value is in what each page says:
-
-- **One idea per page**, said in the title as a sentence with a verb.
-- **One hero**: the number, shape or highlighted dot the eye lands on first. Everything else is quieter.
-- **Show, then say.** The picture carries the idea; text is the caption.
-- **Less text.** Numbers beat adjectives.
-- **Real data only**, with a source line.
+- **What, why, how on every page.** The claim is a sentence a reader could repeat; the why is their stake in it.
+- **One system, three altitudes**, with one motif carried through them so the reader feels the zoom.
+- **Draw the thing, not a box with its name in it.**
+- **One hero**, physically bigger or lit. Accent for the path that works, danger for what breaks.
+- **Real data only**: real rows, real commands, real errors.
 
 ## With Claude
 
@@ -85,27 +103,28 @@ git clone https://github.com/cunicopia-dev/slate
 mkdir -p ~/.claude/skills && cp -r slate/skills/slate ~/.claude/skills/
 ```
 
-Then ask for what you want: "a three-slide deck explaining our ingestion pipeline", "a big-number slide on last quarter's latency".
+Then ask for what you want: "functional, hybrid and technical views of our ingestion pipeline", "a big-number slide on last quarter's latency".
 
 ## How it works
 
 ```mermaid
 flowchart LR
-  J[deck.json] --> K[slate check<br/>schema, ids, icons, steps]
-  K --> G[Page grid<br/>title band, body, steps panel]
+  J[deck.json] --> K[slate check<br/>schema, ids, icons, glyphs,<br/>what + why per view]
+  K --> G[Page frame<br/>eyebrow, claim, what, why]
   G --> C{Primitives}
+  C --> F[canvas<br/>glyphs, chains, text, lines]
   C --> A[architecture<br/>ELK + lanes, scored]
-  C --> P[pillars / capabilities<br/>type fit to space]
-  C --> F[canvas<br/>anything, by hand]
-  A & P & F --> S[Shapes<br/>rect, text, circle, icon, line, badge]
-  S --> D[.drawio]
-  S --> V[.svg / .png]
+  C --> P[pillars / capabilities]
+  A & P & F --> S[Shapes]
+  S --> D[.drawio<br/>Google Fonts by name]
+  S --> V[.svg with font subsets<br/>.png through cairo]
 ```
 
-- **Page grid** (`slate/compose.py`): the title owns a full-width band; primitives and the steps panel share one top edge and the title's left edge. Sizes scale with the canvas.
-- **Architecture layout** (`slate/layout.py`): many candidate layouts from [ELK](https://eclipse.dev/elk/) (the engine draw.io uses, run in-process through an embedded V8), plus a lanes layout with its own router. Each candidate is scored on how large it can be drawn, edge crossings and bends; a layout that drops an edge is never chosen.
-- **Shapes** (`slate/scene.py`): primitives emit plain shapes; renderers (`slate/render/`) only draw shapes, so adding a primitive never touches a renderer.
-- **Icons** (`slate/catalog.py`, `icons/aws/`): the official AWS Architecture Icons with stable ids like `aws.lambda`. Refresh them with `slate icons fetch`.
+- **Page frame** (`slate/compose.py`): the editorial header (eyebrow, claim that shrinks to stay on one line, what, why), then the drawing area. The `enterprise` theme keeps the classic title band.
+- **Type** (`slate/fonts/`): Newsreader Display, Inter and JetBrains Mono, all under the SIL OFL. Text wraps at widths measured from the font files. SVG embeds only the glyphs a page uses; PNG points cairo at the shipped fonts.
+- **Drawn objects** (`slate/glyphs.py`, `slate/components/canvas.py`): line drawings in one stroke weight, so any set sits together. Glows are layered strokes rather than filters, so every renderer draws them.
+- **Architecture layout** (`slate/layout.py`): candidate layouts from [ELK](https://eclipse.dev/elk/) plus a lanes layout, scored on size, crossings and bends.
+- **Renderers** (`slate/render/`) only draw shapes. draw.io gets native, editable cells; objects it has no shape for become image cells holding their own SVG.
 
 ## Contributing
 
@@ -113,4 +132,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Open issues are on [GitHub](https://gith
 
 ## License
 
-Apache-2.0 (see `LICENSE`). The AWS icons are © Amazon and included unmodified under CC BY-ND 2.0; ELK is included under EPL-2.0. Details in `NOTICE`.
+Apache-2.0 (see `LICENSE`). The AWS icons are © Amazon and included unmodified under CC BY-ND 2.0; ELK is included under EPL-2.0; the fonts are under the SIL Open Font License 1.1. Details in `NOTICE`.

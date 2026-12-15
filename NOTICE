@@ -19,6 +19,17 @@ Eclipse Layout Kernel, via elkjs (slate/vendor/elk.bundled.js)
   Included unmodified under the Eclipse Public License 2.0.
   See slate/vendor/ELK-LICENSE.md. Source: https://github.com/kieler/elkjs
 
+Fonts (slate/fonts/), under the SIL Open Font License 1.1; licences beside them:
+  Inter - © 2020 The Inter Project Authors. Included unmodified.
+    Source: https://github.com/rsms/inter
+  JetBrains Mono - © 2020 The JetBrains Mono Project Authors. Included unmodified.
+    Source: https://github.com/JetBrains/JetBrainsMono
+  Newsreader Display - a modified version of Newsreader,
+    © 2020 The Newsreader Project Authors. Cut to static files at the 72pt
+    optical size and regular weight, renamed "Newsreader Display".
+    Source: https://github.com/productiontype/Newsreader
+
 Dependencies installed separately, not bundled:
   mini-racer (embedded V8 for running ELK) - ISC license
   CairoSVG (SVG to PNG) - GNU LGPL 3.0 or later
+  fontTools (measuring and subsetting fonts) - MIT license

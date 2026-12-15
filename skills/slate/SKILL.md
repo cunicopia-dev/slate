@@ -1,65 +1,70 @@
 ---
 name: slate
-description: Design slides, diagrams and decks that teach at a glance: big numbers, timelines, 2x2s, journeys, capability maps, functional-to-technical mappings and AWS architecture with official icons. slate lays out and renders what you design as an editable draw.io deck plus PNG and SVG. Use when kc asks for a diagram, an architecture picture, a "real" version of a mermaid diagram, an explainer slide, a deck about a system or product, or any visual meant to help people understand something.
+description: Design architecture pages and decks with a point of view: functional, hybrid and technical views of one system, each page saying what it is, why it matters and how it works, drawn with real objects (chains, envelopes, servers, anchors) instead of boxes. slate renders the JSON you write into an editable draw.io deck plus PNG and SVG, and also does AWS architecture with official icons, big numbers, timelines and 2x2s. Use when kc asks for a diagram, an architecture picture, functional/hybrid/technical views, a "real" version of a mermaid diagram, an explainer slide, a deck about a system or product, or any visual meant to help people understand something.
 ---
 
 # slate
 
-You are the art director. slate is your studio: it gives you a page grid, a theme, layout engines, the official icon packs and renderers. The built-in components are **primitives and starting points**, not templates to fill in. Compose them, combine them, or draw something new on the canvas when the story needs it.
+You are the art director and the explainer at once. A reader should finish each page knowing **what** the thing is, **why** it matters to them, and **how** it works, and they should want to keep looking. slate is your studio: an editorial page frame, three themes, drawn objects, real type, and renderers that turn your JSON into a `.drawio` deck plus PNG and SVG.
 
-Run it as `slate` (install: `pipx install slate-studio`; check with `slate --help`). If the command is missing, install it before designing anything. Example specs and their images live in the slate repo (github.com/cunicopia-dev/slate) under `examples/` and `images/`.
+Run it as `slate` (install: `pipx install slate-studio`, or `pipx install -e /mnt/x/code/slate` for the working copy; check with `slate --help`).
 
-## What makes a page worth looking at
+## A deck is one system at three altitudes
 
-- **One idea per page.** Say it as the title, a full sentence with a verb: "Your gold buys more than it did a year ago", not "Economy overview".
-- **One hero.** Each page has one thing the eye lands on first: a number, a shape, a single highlighted dot. Everything else is quieter (smaller, muted, thinner).
-- **Show, then say.** A picture or a number carries the idea; text is the caption. If a page needs a paragraph to make sense, the visual is wrong.
-- **Less text.** A slide is read in seconds. Cut every word that doesn't change what the reader understands. Numbers beat adjectives.
-- **Make the reader's question the structure.** A timeline for "how did we get here", a 2x2 for "which one fits me", a mapping for "what makes it work", a big number for "how much".
-- **Highlight the answer.** Colour one thing (the recommended option, the live system, the outlier). If everything is highlighted, nothing is.
-- **Real data only.** Every number and every dot comes from a real source, and the page says which (a small source line is enough). Never invent figures to fill a layout.
-- **Restraint.** Enterprise look: white ground, navy and slate type, one accent, official icons carrying the colour. No gradients, no drop shadows, no rounded cards for decoration.
+Every system deck is the same thing seen from three heights. Each page carries its altitude in `view`:
 
-## The primitives
+- **functional**: what it does for people, in their words. Drawn as the story of one real case moving through it. No code.
+- **hybrid**: the same flow with the real parts named: the functions, classes, commands and stores a builder touches.
+- **technical**: the mechanism. The data shape, the algorithm, the guarantees, and the honest limits.
 
-| Primitive | Good for | Notes |
+The pages repeat the same motif at each height (the audit-chain deck has a chain on every page), so a reader feels the zoom.
+
+## Every page says what, why and how
+
+- `title` is the **claim**: a sentence the reader could repeat to someone else, with one word in `*emphasis*`. "Every tool call gets a *receipt* first." Never a topic like "Overview".
+- `subtitle` is **what**: the thing, in one plain sentence.
+- `why` is **why**: the stake for the reader. It sits beside the claim as a margin note.
+- The drawing is **how**.
+
+`slate check` refuses a page with a `view` and no `subtitle` or `why`.
+
+## How you work
+
+1. **Read the real thing first**: the README, the source, the actual rows, commands and errors. Every label, number and hash on a page must be true. Write down what, why and the claim for each of the three views before any JSON.
+2. **Find the motif**: the one physical object the system is about (a chain, a receipt, a sandbox, a pipe, a vault) and draw it, instead of boxes with nouns in them. `slate glyphs` lists the drawn objects: `agent person server database envelope anchor lock key file terminal window chat cloud shield clock check cross frame bolt branch package phone house`. A `chain` draws real links and can break one.
+3. **Pick one hero per page** and make it physically bigger, brighter or glowing. Accent (`accent`) marks the path that works; `danger` marks what breaks or is refused. Everything else stays quiet (`muted`, `dim`).
+4. **Write the deck** on a `canvas` with `"grid": "px"`: positions are pixels of a 1920-wide page, measured from the drawing area's top-left (it starts under the header, about 300px down, and is about 1728 by 700). Let objects bleed off the edges when they continue (a chain running off both sides).
+5. **Check, render, look**: `slate check deck.json`, then `slate render deck.json`. Open every PNG and read it like a stranger: is the claim the first thing you read? Does the hero land second? Does anything collide, wrap badly or crowd the edge? Fix and re-render; it's cheap.
+6. **Show the PNGs** and give the `.drawio` path: everything stays editable.
+
+## The worked example
+
+`examples/mcp-audit-chain.json` (images `images/mcp-audit-chain-*.png` in the slate repo) explains a hash-chained audit log in three views, theme `noir`. Read the JSON beside its images before designing a new deck.
+
+1. **Functional**, "Every tool call gets a *receipt* first." An agent, your server, a glowing "Write it down first" gate, the tool (an envelope), a result row. A red branch: "no record, no call". Under it all runs the ledger, a chain of links labelled call, result, denied, with a ghost link for the next row. Five numbered jobs in small mono labels.
+2. **Hybrid**, "One wrapper, four stores, *one chain*." The server panel with the `auditTools` bracket around its tools, the auditor with `run()`, `deny()` and `summarizeArgs()`, four interchangeable stores, the CLI verbs, and a chain hanging down to an anchor.
+3. **Technical**, "Each row is *sealed* to the one before." Two rows drawn as big links with their real fields, an arrow from row 6's `row_hash` to row 7's `prev_hash`, the formula, the five append steps under one lock, and what verify catches.
+
+## The pieces
+
+**Themes** (`"theme"`): `noir` (dark, a faint wall of hex, steel and acid green), `paper` (the same voice on warm paper, for docs read in light mode), `enterprise` (white and navy with official AWS icons, for corporate decks). `noir` and `paper` use the editorial frame: an eyebrow (`deck · n / N · view`, automatic), the claim in Newsreader Display, the what in Inter, and the why beside them. Code and labels are in JetBrains Mono. The fonts ship with slate.
+
+**Markup** in any text: `*emphasis*` (accent, italic in the display face), `**strong**` (bright ink), `` `code` `` (mono), `!!alarm!!` (danger). `\n` breaks a line.
+
+**Canvas shapes**:
+
+| kind | what it's for | key fields |
 |---|---|---|
-| `canvas` | Anything the others would make generic: big numbers, timelines, 2x2s, journeys, before/after, visual metaphors | Shapes on a grid (24x12 by default): `text`, `rect`, `circle`, `icon`, `line`, `badge`. Theme colours by name (`accent`, `title`, `text`, `muted`, `soft`, `rule`) or any hex; type sizes by name (`hero`, `display`, `title`, `heading`, `body`, `caption`, `small`). Lines can join shapes by `id`. |
-| `pillars` | What something is, why it exists, what you can do with it (functional) | Cards with an optional big `stat`. 2 to 6 cards. |
-| `capabilities` | What it does, and what makes each part work (hybrid) | Rows of plain-words capabilities mapped to official icons. Rename the column heads (`left`, `right`) to fit, e.g. "What it does" / "What it costs". |
-| `architecture` | How it's built (technical) | Nodes with official icons, groups, edges. Laid out and routed automatically; role groups stack as lanes. |
+| `glyph` | a drawn object; `at` is its centre | `name`, `size`, `color`, `glow`, `label`, `sublabel` |
+| `chain` | links of drawn metal; `at` is the left end of the centreline | `links`, `size`, `labels`, `captions`, `broken`, `lit`, `ghost`, `vertical`. Lines can join `"<id>.<n>"`, the nth link |
+| `rect` | panels, pills, gates | `fill: "surface"`, `stroke`, `radius: "pill"`, `glow`, `stroke: "metal"`, `text` + `subtext` centred inside |
+| `text` | claims, captions, code, labels | `font` (display, body, mono), `style` (`label`: small accent mono caps; `code`; `claim`), `size`, `color`, `align`, `weight` |
+| `line` | flow | `from`/`to` (a point or an id), `via`, `curve`, `bend`, `color`, `dash`, `glow`, `text` |
+| `halo` | soft light behind the hero | `r`, `color`, `opacity` |
+| `icon`, `circle`, `badge` | official AWS icons, dots, numbered markers | as before |
 
-Pages can hold several primitives side by side: `"components": [{..., "span": 5}, {..., "span": 7}]`. A big number beside a table, a story beside the architecture.
+Colours by role: `ink`, `text`, `muted`, `dim`, `accent`, `danger`, `surface`, `line`, `metal`, or any hex. Sizes by name (`hero`, `claim`, `display`, `title`, `heading`, `body`, `caption`, `label`, `small`) or in px.
 
-Every page can also take `"steps"`: numbered notes in a light panel on the right, each pointing at something on the page (`"at"`: a shape or node id, or an edge `"a>b"`) with a matching marker. Use them to walk a reader through a flow in order.
+**Other primitives**, still there for when they fit: `architecture` (AWS icons, groups and edges laid out and routed automatically; group by role, users and third parties outside the cloud), `capabilities` (rows of what it does mapped to the services behind it), `pillars` (cards that can lead with a big number). Any page can take `steps`: numbered notes on the right that point at things by id. `examples/osrsatlas.json` and `examples/canvas.json` show them.
 
-When you've drawn the same canvas layout by hand three times and it's still the right answer, propose promoting it to a primitive.
-
-## Process
-
-1. **Who is reading, and what should they understand afterwards?** Write that down as a sentence per page before you touch JSON.
-2. **Choose the form for each sentence.** Sketch it in your head: where's the hero, what's quiet, what's the one highlighted thing.
-3. **Gather real data** for every number and point. Note the source.
-4. **Write the deck** (`docs/deck.json` or wherever it belongs). Start it with `"$schema"` pointing at slate's `schema.json` so editors can autocomplete. For architecture and capabilities, find icons with `slate icons <term>`; use real ids only.
-5. **Check, then render:** `slate check docs/deck.json` names any wrong field, mistyped icon or step pointing nowhere; fix those first. Then `slate render docs/deck.json`. One `.drawio` (a tab per page) plus a PNG and SVG per page. Read the report: architecture scale below 0.75 or type scale below 0.8 means too much on the page.
-6. **Look at every PNG like a reader.** Where does the eye land first? Is that the point? What can go? Fix and re-render; it's cheap. Fix problems at the root (wrong form, too much content), not with nudges.
-7. **Show the PNGs** and give the `.drawio` path: everything stays editable.
-
-## Worked examples
-
-All in the slate repo; read the JSON next to its image before designing something similar.
-
-- `examples/osrsatlas.json`, images `images/osrsatlas-*.png`: a three-page system deck. What it is (pillars with stats), what makes it work (capabilities), how it's built (architecture with lanes and steps).
-- `examples/canvas.json`, images `images/canvas-*.png`:
-  1. **Big number.** One hero figure, one sentence saying what it means, two supporting figures behind a rule, a source line.
-  2. **Timeline.** Milestones on a line: date and title above, what it delivered below; the last dot larger because it's where we are.
-  3. **2x2 from live data.** Methods plotted on cash needed (log) against GP an hour; quadrants named for the reader's choice, the winning quadrant tinted and its dot highlighted.
-  4. **Mixed page.** A big number on the left (span 5) beside a capabilities table renamed "What it does / What it costs" (span 7).
-
-## Architecture specifics
-
-- Group by role, not by service type ("Serving path", "Data refresh"). Two or more role groups in a region stack as lanes.
-- Users and third-party APIs sit outside the cloud group (`kind: "external"` for groups of them).
-- Nouns people use for labels; detail in a sublabel of at most four words. Label edges only when ambiguous (a path, a protocol, a schedule). Dashed means reads or optional.
-- Past about 12 nodes, split into an overview and a detail page.
-- Group kinds: `aws.cloud`, `aws.account`, `aws.region`, `aws.vpc`, `aws.subnet.public`, `aws.subnet.private`, `aws.asg`, `datacenter`, `external`, `generic`.
+**Page fields**: `title`, `subtitle`, `why`, `view`, `note` (a small line at the foot: a source, an honest caveat), `eyebrow` (overrides the automatic one), `size` (1920x1080 by default).

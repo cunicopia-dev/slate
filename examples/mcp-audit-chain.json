@@ -1,0 +1,1178 @@
+{
+ "$schema": "../slate/schema.json",
+ "title": "mcp-audit-chain",
+ "theme": "noir",
+ "pages": [
+  {
+   "view": "functional",
+   "title": "Every tool call gets a *receipt* first.",
+   "subtitle": "mcp-audit-chain writes each MCP tool call to a tamper-evident log **before** the tool runs.",
+   "why": "Once an agent can send mail and move money, **what did it do, and who asked?** needs an answer the agent can't quietly change.",
+   "component": {
+    "type": "canvas",
+    "grid": "px",
+    "shapes": [
+     {
+      "kind": "glyph",
+      "id": "agent",
+      "at": [
+       94,
+       120
+      ],
+      "name": "agent",
+      "size": 112,
+      "label": "An agent",
+      "sublabel": "asks: send_email"
+     },
+     {
+      "kind": "glyph",
+      "id": "server",
+      "at": [
+       424,
+       120
+      ],
+      "name": "server",
+      "size": 116,
+      "label": "Your MCP server",
+      "sublabel": "reaches mail, money, a house"
+     },
+     {
+      "kind": "rect",
+      "id": "gate",
+      "at": [
+       684,
+       52,
+       300,
+       136
+      ],
+      "radius": "pill",
+      "fill": "surface",
+      "stroke": "accent",
+      "stroke_width": 5,
+      "glow": true,
+      "text": "Write it down first",
+      "subtext": "a \"call\" row",
+      "size": 28
+     },
+     {
+      "kind": "text",
+      "at": [
+       688,
+       12
+      ],
+      "text": "01 · record before",
+      "style": "label"
+     },
+     {
+      "kind": "glyph",
+      "id": "tool",
+      "at": [
+       1240,
+       120
+      ],
+      "name": "envelope",
+      "size": 128,
+      "label": "The tool runs",
+      "sublabel": "the email goes out"
+     },
+     {
+      "kind": "rect",
+      "id": "result",
+      "at": [
+       1449,
+       68,
+       250,
+       104
+      ],
+      "radius": "pill",
+      "fill": "surface",
+      "stroke": "accent",
+      "stroke_width": 4,
+      "text": "Write how it went",
+      "subtext": "a \"result\" row",
+      "size": 22
+     },
+     {
+      "kind": "line",
+      "from": "agent",
+      "to": "server"
+     },
+     {
+      "kind": "line",
+      "from": "server",
+      "to": "gate"
+     },
+     {
+      "kind": "line",
+      "from": "gate",
+      "to": "tool",
+      "color": "accent",
+      "text": "written"
+     },
+     {
+      "kind": "line",
+      "from": "tool",
+      "to": "result"
+     },
+     {
+      "kind": "line",
+      "from": [
+       904,
+       188
+      ],
+      "to": [
+       968,
+       292
+      ],
+      "color": "danger",
+      "dash": "8 8"
+     },
+     {
+      "kind": "glyph",
+      "id": "refused",
+      "at": [
+       1000,
+       314
+      ],
+      "name": "cross",
+      "size": 46,
+      "color": "danger",
+      "fill": "none",
+      "glow": "danger"
+     },
+     {
+      "kind": "text",
+      "at": [
+       1040,
+       284
+      ],
+      "text": "02 · no record, no call",
+      "style": "label",
+      "color": "danger"
+     },
+     {
+      "kind": "text",
+      "at": [
+       1040,
+       312,
+       520
+      ],
+      "text": "**Can't write the row?** The call is refused, and `send_email` never runs.",
+      "size": 19,
+      "color": "muted"
+     },
+     {
+      "kind": "text",
+      "at": [
+       0,
+       404
+      ],
+      "text": "03 · the ledger · each row sealed to the last",
+      "style": "label"
+     },
+     {
+      "kind": "chain",
+      "id": "ledger",
+      "at": [
+       -166,
+       512
+      ],
+      "links": 11,
+      "size": 62,
+      "labels": [
+       "",
+       "call",
+       "result",
+       "call",
+       "result",
+       "call",
+       "result",
+       "denied",
+       "call",
+       "result",
+       "next"
+      ],
+      "ghost": [
+       10
+      ]
+     },
+     {
+      "kind": "line",
+      "from": "gate",
+      "to": "ledger.5",
+      "color": "accent",
+      "dash": "3 9"
+     },
+     {
+      "kind": "line",
+      "from": "result",
+      "to": "ledger.9",
+      "color": "accent",
+      "dash": "3 9"
+     },
+     {
+      "kind": "text",
+      "at": [
+       0,
+       624
+      ],
+      "text": "04 · check it any time",
+      "style": "label"
+     },
+     {
+      "kind": "text",
+      "at": [
+       0,
+       652,
+       830
+      ],
+      "text": "Change, delete or reorder any row later, and one check names the row:\n`row 7: row content does not match its hash`",
+      "size": 19,
+      "color": "muted"
+     },
+     {
+      "kind": "glyph",
+      "at": [
+       946,
+       672
+      ],
+      "name": "anchor",
+      "size": 80,
+      "color": "accent",
+      "fill": "none"
+     },
+     {
+      "kind": "text",
+      "at": [
+       1012,
+       624
+      ],
+      "text": "05 · anchor it elsewhere",
+      "style": "label"
+     },
+     {
+      "kind": "text",
+      "at": [
+       1012,
+       652,
+       716
+      ],
+      "text": "A copy of the newest link lives where this machine can't write, so even a fully rewritten history won't pass.",
+      "size": 19,
+      "color": "muted"
+     }
+    ]
+   }
+  },
+  {
+   "view": "hybrid",
+   "title": "One wrapper, four stores, *one chain*.",
+   "subtitle": "`auditTools` wraps your server, the `Auditor` writes each row, and a `ChainStore` keeps them.",
+   "why": "Swap Postgres for SQLite or a plain file and nothing else changes. Every store writes the same rows with the same hashes, so a log **verifies anywhere**.",
+   "component": {
+    "type": "canvas",
+    "grid": "px",
+    "shapes": [
+     {
+      "kind": "rect",
+      "at": [
+       0,
+       0,
+       470,
+       440
+      ],
+      "fill": "surface",
+      "radius": 22
+     },
+     {
+      "kind": "text",
+      "at": [
+       36,
+       26
+      ],
+      "text": "new McpServer(...)",
+      "font": "mono",
+      "size": 17,
+      "color": "dim"
+     },
+     {
+      "kind": "text",
+      "at": [
+       36,
+       52,
+       400
+      ],
+      "text": "**Your MCP server**",
+      "size": 26,
+      "color": "ink"
+     },
+     {
+      "kind": "rect",
+      "at": [
+       28,
+       118,
+       414,
+       236
+      ],
+      "fill": "none",
+      "stroke": "accent",
+      "stroke_width": 3,
+      "dashed": true,
+      "radius": 16
+     },
+     {
+      "kind": "text",
+      "at": [
+       46,
+       128,
+       380
+      ],
+      "text": "auditTools(server, auditor)",
+      "font": "mono",
+      "size": 17,
+      "color": "accent"
+     },
+     {
+      "kind": "text",
+      "at": [
+       52,
+       172,
+       380
+      ],
+      "text": "*●*  **echo**  read",
+      "font": "mono",
+      "size": 19,
+      "color": "dim"
+     },
+     {
+      "kind": "text",
+      "at": [
+       52,
+       214,
+       380
+      ],
+      "text": "*●*  **read_calendar**  read",
+      "font": "mono",
+      "size": 19,
+      "color": "dim"
+     },
+     {
+      "kind": "text",
+      "at": [
+       52,
+       256,
+       380
+      ],
+      "text": "*●*  **send_email**  write",
+      "font": "mono",
+      "size": 19,
+      "color": "dim"
+     },
+     {
+      "kind": "text",
+      "at": [
+       52,
+       298,
+       380
+      ],
+      "text": "*●*  **…tools added later**  ",
+      "font": "mono",
+      "size": 19,
+      "color": "dim"
+     },
+     {
+      "kind": "text",
+      "at": [
+       36,
+       372,
+       400
+      ],
+      "text": "caller: **\"claude · ada\"**\nwho asked, stamped on every row",
+      "font": "mono",
+      "size": 16,
+      "color": "dim"
+     },
+     {
+      "kind": "line",
+      "from": [
+       470,
+       220
+      ],
+      "to": [
+       596,
+       220
+      ],
+      "color": "accent",
+      "text": "every call"
+     },
+     {
+      "kind": "rect",
+      "at": [
+       604,
+       0,
+       520,
+       440
+      ],
+      "fill": "surface",
+      "stroke": "accent",
+      "stroke_width": 4,
+      "glow": true,
+      "radius": 40
+     },
+     {
+      "kind": "text",
+      "at": [
+       644,
+       26
+      ],
+      "text": "new Auditor({ store })",
+      "font": "mono",
+      "size": 17,
+      "color": "dim"
+     },
+     {
+      "kind": "text",
+      "at": [
+       644,
+       52,
+       450
+      ],
+      "text": "**The auditor**",
+      "size": 26,
+      "color": "ink"
+     },
+     {
+      "kind": "text",
+      "at": [
+       644,
+       122,
+       450
+      ],
+      "text": "run()",
+      "font": "mono",
+      "size": 22,
+      "color": "accent"
+     },
+     {
+      "kind": "text",
+      "at": [
+       644,
+       154,
+       450
+      ],
+      "text": "writes **call** → runs the tool → writes **result**, with outcome, duration and size",
+      "size": 17,
+      "color": "muted"
+     },
+     {
+      "kind": "text",
+      "at": [
+       644,
+       214,
+       450
+      ],
+      "text": "deny()",
+      "font": "mono",
+      "size": 22,
+      "color": "accent"
+     },
+     {
+      "kind": "text",
+      "at": [
+       644,
+       246,
+       450
+      ],
+      "text": "one **denied** row: an unknown tool, a missing scope, a rate limit",
+      "size": 17,
+      "color": "muted"
+     },
+     {
+      "kind": "text",
+      "at": [
+       644,
+       306,
+       450
+      ],
+      "text": "summarizeArgs()",
+      "font": "mono",
+      "size": 22,
+      "color": "accent"
+     },
+     {
+      "kind": "text",
+      "at": [
+       644,
+       338,
+       450
+      ],
+      "text": "keeps what was asked; redacts `token`, `password`, `api_key`",
+      "size": 17,
+      "color": "muted"
+     },
+     {
+      "kind": "text",
+      "at": [
+       644,
+       400,
+       460
+      ],
+      "text": "!!AuditUnavailableError!! → the call is refused",
+      "font": "mono",
+      "size": 15,
+      "color": "dim"
+     },
+     {
+      "kind": "line",
+      "from": [
+       1124,
+       220
+      ],
+      "to": [
+       1226,
+       220
+      ],
+      "color": "accent",
+      "text": "append(row)"
+     },
+     {
+      "kind": "text",
+      "at": [
+       1234,
+       0
+      ],
+      "text": "implements ChainStore",
+      "font": "mono",
+      "size": 17,
+      "color": "dim"
+     },
+     {
+      "kind": "text",
+      "at": [
+       1234,
+       26,
+       494
+      ],
+      "text": "**Pick a store. The chain is the same.**",
+      "size": 24,
+      "color": "ink"
+     },
+     {
+      "kind": "rect",
+      "at": [
+       1234,
+       88,
+       494,
+       76
+      ],
+      "fill": "surface",
+      "radius": 14
+     },
+     {
+      "kind": "rect",
+      "at": [
+       1234,
+       88,
+       7,
+       76
+      ],
+      "fill": "metal",
+      "radius": 3
+     },
+     {
+      "kind": "text",
+      "at": [
+       1262,
+       98,
+       200
+      ],
+      "text": "**Postgres**",
+      "size": 22,
+      "color": "ink"
+     },
+     {
+      "kind": "text",
+      "at": [
+       1440,
+       102,
+       272
+      ],
+      "text": "postgresStore(pool)",
+      "font": "mono",
+      "size": 15,
+      "color": "accent",
+      "align": "right"
+     },
+     {
+      "kind": "text",
+      "at": [
+       1262,
+       132,
+       450
+      ],
+      "text": "advisory lock · triggers refuse edits · many hosts",
+      "font": "mono",
+      "size": 14,
+      "color": "dim"
+     },
+     {
+      "kind": "rect",
+      "at": [
+       1234,
+       176,
+       494,
+       76
+      ],
+      "fill": "surface",
+      "radius": 14
+     },
+     {
+      "kind": "rect",
+      "at": [
+       1234,
+       176,
+       7,
+       76
+      ],
+      "fill": "metal",
+      "radius": 3
+     },
+     {
+      "kind": "text",
+      "at": [
+       1262,
+       186,
+       200
+      ],
+      "text": "**SQLite**",
+      "size": 22,
+      "color": "ink"
+     },
+     {
+      "kind": "text",
+      "at": [
+       1440,
+       190,
+       272
+      ],
+      "text": "sqliteStore(path)",
+      "font": "mono",
+      "size": 15,
+      "color": "accent",
+      "align": "right"
+     },
+     {
+      "kind": "text",
+      "at": [
+       1262,
+       220,
+       450
+      ],
+      "text": "BEGIN IMMEDIATE · triggers · one host",
+      "font": "mono",
+      "size": 14,
+      "color": "dim"
+     },
+     {
+      "kind": "rect",
+      "at": [
+       1234,
+       264,
+       494,
+       76
+      ],
+      "fill": "surface",
+      "radius": 14
+     },
+     {
+      "kind": "rect",
+      "at": [
+       1234,
+       264,
+       7,
+       76
+      ],
+      "fill": "metal",
+      "radius": 3
+     },
+     {
+      "kind": "text",
+      "at": [
+       1262,
+       274,
+       200
+      ],
+      "text": "**JSONL file**",
+      "size": 22,
+      "color": "ink"
+     },
+     {
+      "kind": "text",
+      "at": [
+       1440,
+       278,
+       272
+      ],
+      "text": "fileStore(path)",
+      "font": "mono",
+      "size": 15,
+      "color": "accent",
+      "align": "right"
+     },
+     {
+      "kind": "text",
+      "at": [
+       1262,
+       308,
+       450
+      ],
+      "text": "a lock file · the chain shows edits · one host",
+      "font": "mono",
+      "size": 14,
+      "color": "dim"
+     },
+     {
+      "kind": "rect",
+      "at": [
+       1234,
+       352,
+       494,
+       76
+      ],
+      "fill": "surface",
+      "radius": 14
+     },
+     {
+      "kind": "rect",
+      "at": [
+       1234,
+       352,
+       7,
+       76
+      ],
+      "fill": "metal",
+      "radius": 3
+     },
+     {
+      "kind": "text",
+      "at": [
+       1262,
+       362,
+       200
+      ],
+      "text": "**Memory**",
+      "size": 22,
+      "color": "ink"
+     },
+     {
+      "kind": "text",
+      "at": [
+       1440,
+       366,
+       272
+      ],
+      "text": "memoryStore()",
+      "font": "mono",
+      "size": 15,
+      "color": "accent",
+      "align": "right"
+     },
+     {
+      "kind": "text",
+      "at": [
+       1262,
+       396,
+       450
+      ],
+      "text": "for tests · one process",
+      "font": "mono",
+      "size": 14,
+      "color": "dim"
+     },
+     {
+      "kind": "chain",
+      "at": [
+       1484,
+       448
+      ],
+      "links": 2,
+      "size": 40,
+      "vertical": true
+     },
+     {
+      "kind": "glyph",
+      "at": [
+       1484,
+       690
+      ],
+      "name": "anchor",
+      "size": 66,
+      "color": "accent",
+      "fill": "none"
+     },
+     {
+      "kind": "text",
+      "at": [
+       1090,
+       640,
+       340
+      ],
+      "text": "`anchor(store, gitAnchor(repo))`\nthe head, copied off this machine",
+      "size": 16,
+      "color": "muted",
+      "align": "right"
+     },
+     {
+      "kind": "text",
+      "at": [
+       0,
+       486
+      ],
+      "text": "the CLI · `npx mcp-audit-chain`",
+      "style": "label"
+     },
+     {
+      "kind": "text",
+      "at": [
+       0,
+       528,
+       240
+      ],
+      "text": "*$* **verify**",
+      "font": "mono",
+      "size": 21,
+      "color": "dim"
+     },
+     {
+      "kind": "text",
+      "at": [
+       0,
+       562,
+       236
+      ],
+      "text": "intact, or every problem",
+      "size": 16,
+      "color": "muted"
+     },
+     {
+      "kind": "text",
+      "at": [
+       252,
+       528,
+       240
+      ],
+      "text": "*$* **head**",
+      "font": "mono",
+      "size": 21,
+      "color": "dim"
+     },
+     {
+      "kind": "text",
+      "at": [
+       252,
+       562,
+       236
+      ],
+      "text": "last id, hash, count",
+      "size": 16,
+      "color": "muted"
+     },
+     {
+      "kind": "text",
+      "at": [
+       504,
+       528,
+       240
+      ],
+      "text": "*$* **tail -n 5**",
+      "font": "mono",
+      "size": 21,
+      "color": "dim"
+     },
+     {
+      "kind": "text",
+      "at": [
+       504,
+       562,
+       236
+      ],
+      "text": "the newest rows",
+      "size": 16,
+      "color": "muted"
+     },
+     {
+      "kind": "text",
+      "at": [
+       756,
+       528,
+       240
+      ],
+      "text": "*$* **export**",
+      "font": "mono",
+      "size": 21,
+      "color": "dim"
+     },
+     {
+      "kind": "text",
+      "at": [
+       756,
+       562,
+       236
+      ],
+      "text": "a copy that verifies anywhere",
+      "size": 16,
+      "color": "muted"
+     },
+     {
+      "kind": "text",
+      "at": [
+       1008,
+       528,
+       240
+      ],
+      "text": "*$* **sql**",
+      "font": "mono",
+      "size": 21,
+      "color": "dim"
+     },
+     {
+      "kind": "text",
+      "at": [
+       1008,
+       562,
+       236
+      ],
+      "text": "the Postgres migration",
+      "size": 16,
+      "color": "muted"
+     }
+    ]
+   }
+  },
+  {
+   "view": "technical",
+   "title": "Each row is *sealed* to the one before.",
+   "subtitle": "What a row holds, how it's hashed and appended under one lock, and what a check can catch.",
+   "why": "Anyone with a copy can check the chain: no keys, no server to trust. **SHA-256 and canonical JSON** are enough.",
+   "note": "Real rows from Auditor.run(); hashes cut to 8 hex digits.",
+   "component": {
+    "type": "canvas",
+    "grid": "px",
+    "shapes": [
+     {
+      "kind": "rect",
+      "at": [
+       0,
+       0,
+       560,
+       400
+      ],
+      "fill": "surface",
+      "stroke": "metal",
+      "stroke_width": 12,
+      "radius": 60
+     },
+     {
+      "kind": "rect",
+      "at": [
+       664,
+       0,
+       560,
+       400
+      ],
+      "fill": "surface",
+      "stroke": "metal",
+      "stroke_width": 12,
+      "radius": 60
+     },
+     {
+      "kind": "rect",
+      "at": [
+       500,
+       168,
+       196,
+       64
+      ],
+      "radius": "pill",
+      "fill": "none",
+      "stroke": "metal",
+      "stroke_width": 11
+     },
+     {
+      "kind": "text",
+      "at": [
+       60,
+       36,
+       470
+      ],
+      "text": "v **1**\nid **6**\nts **\"2026-12-14T18:02:10Z\"**\ncall_id **\"c-41a…\"**\nphase **\"result\"**\ncaller **\"claude · ada\"**\ntool **\"create_card\"**\nscope **\"write\"**\nargs **{ title: \"…\" }**\nprev_hash *c4a0e436…*\nrow_hash **0beace86…**",
+      "font": "mono",
+      "size": 17,
+      "color": "dim",
+      "leading": 1.55
+     },
+     {
+      "kind": "text",
+      "at": [
+       724,
+       36,
+       470
+      ],
+      "text": "v **1**\nid **7**\nts **\"2026-12-14T18:02:11Z\"**\ncall_id **\"c-9f2…\"**\nphase **\"call\"**\ncaller **\"claude · ada\"**\ntool **\"send_email\"**\nscope **\"write\"**\nargs **{ to: \"…\", subject: \"…\" }**\nprev_hash *0beace86…*\nrow_hash *138213e7…*",
+      "font": "mono",
+      "size": 17,
+      "color": "dim",
+      "leading": 1.55
+     },
+     {
+      "kind": "line",
+      "from": [
+       262,
+       312
+      ],
+      "to": [
+       716,
+       286
+      ],
+      "via": [
+       [
+        430,
+        316
+       ],
+       [
+        600,
+        288
+       ]
+      ],
+      "curve": true,
+      "color": "accent"
+     },
+     {
+      "kind": "text",
+      "at": [
+       360,
+       424,
+       520
+      ],
+      "text": "row 6's row_hash becomes row 7's prev_hash",
+      "font": "mono",
+      "size": 16,
+      "color": "accent",
+      "align": "center"
+     },
+     {
+      "kind": "text",
+      "at": [
+       0,
+       490
+      ],
+      "text": "the seal",
+      "style": "label"
+     },
+     {
+      "kind": "text",
+      "at": [
+       0,
+       520,
+       1240
+      ],
+      "text": "row_hash = sha256( prev_hash + *JCS*(row − prev_hash − row_hash) )",
+      "font": "mono",
+      "size": 29,
+      "color": "ink"
+     },
+     {
+      "kind": "text",
+      "at": [
+       0,
+       572,
+       1200
+      ],
+      "text": "JCS is RFC 8785 canonical JSON, so any language with SHA-256 can check the chain. The first row links to 64 zeros. Absent fields are left out, never null.",
+      "size": 18,
+      "color": "muted"
+     },
+     {
+      "kind": "text",
+      "at": [
+       1304,
+       0
+      ],
+      "text": "append, under one lock",
+      "style": "label"
+     },
+     {
+      "kind": "text",
+      "at": [
+       1304,
+       32,
+       440
+      ],
+      "text": "*1* **lock**\n*2* **read the head**\n*3* **id = head.id + 1**\n*4* **prev_hash = head.row_hash**\n*5* **insert, unlock**",
+      "font": "mono",
+      "size": 18,
+      "color": "dim",
+      "leading": 1.7
+     },
+     {
+      "kind": "text",
+      "at": [
+       1304,
+       216,
+       440
+      ],
+      "text": "pg advisory lock · BEGIN IMMEDIATE · a lock file",
+      "font": "mono",
+      "size": 14,
+      "color": "dim"
+     },
+     {
+      "kind": "text",
+      "at": [
+       1304,
+       248,
+       430
+      ],
+      "text": "The id is drawn under the lock. Drawing it outside forked the chain in 0.1.",
+      "size": 17,
+      "color": "muted"
+     },
+     {
+      "kind": "text",
+      "at": [
+       1304,
+       340
+      ],
+      "text": "what verify catches",
+      "style": "label",
+      "color": "danger"
+     },
+     {
+      "kind": "text",
+      "at": [
+       1304,
+       372,
+       450
+      ],
+      "text": "**edited row** → !!content ≠ hash!!\n**deleted, moved** → !!chain broken!!\n**end cut off** → !!anchored row missing!!\n**all recomputed** → !!anchor ≠ row!!",
+      "font": "mono",
+      "size": 16,
+      "color": "dim",
+      "leading": 1.65
+     },
+     {
+      "kind": "text",
+      "at": [
+       1304,
+       494,
+       440
+      ],
+      "text": "It detects. It doesn't prevent, and it signs nothing.",
+      "size": 17,
+      "color": "muted"
+     }
+    ]
+   }
+  }
+ ]
+}

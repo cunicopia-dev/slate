@@ -2,6 +2,26 @@
 
 Every example in `examples/`, with what it shows. Render any of them with `slate render examples/<name>.json`.
 
+## Three views of one system
+
+[`examples/mcp-audit-chain.json`](examples/mcp-audit-chain.json) explains a tamper-evident audit log for MCP tool calls at three altitudes, theme `noir`. Each page says what (subtitle), why (beside the claim) and how (the drawing), and a chain runs through all three.
+
+**1. Functional.** One real case: an agent asks to send an email. The call is written down before the tool runs, a refused branch shows "no record, no call", and every row drops a link into the ledger. `glyph`, `chain`, pill `rect`s with a glow, numbered `label` texts.
+
+![functional](images/mcp-audit-chain-1-functional.png)
+
+**2. Hybrid.** The same flow with the parts a builder touches: the `auditTools` bracket around the server's tools, the auditor's three methods, four interchangeable stores, the CLI, and a vertical chain hanging down to an anchor.
+
+![hybrid](images/mcp-audit-chain-2-hybrid.png)
+
+**3. Technical.** Two real rows drawn as links, an arrow from one row's hash to the next row's `prev_hash`, the formula, the append under one lock, and what a check catches. A `note` at the foot says where the data came from.
+
+![technical](images/mcp-audit-chain-3-technical.png)
+
+**The same deck on `paper`**: change one word, `"theme": "paper"`.
+
+![paper](images/mcp-audit-chain-paper.png)
+
 ## A first page
 
 [`examples/first.json`](examples/first.json): the smallest useful architecture: three nodes, one group, two steps.

@@ -12,7 +12,12 @@
       "type": "string"
     },
     "theme": {
-      "type": "string"
+      "enum": [
+        "noir",
+        "paper",
+        "enterprise"
+      ],
+      "description": "noir: dark editorial. paper: light editorial. enterprise: white, navy, official icons"
     },
     "size": {
       "type": "string"
@@ -34,10 +39,12 @@
       "type": "object",
       "properties": {
         "title": {
-          "type": "string"
+          "type": "string",
+          "description": "the claim: a full sentence a reader could repeat. Markup: *emphasis*, **strong**, `code`, !!alarm!!"
         },
         "subtitle": {
-          "type": "string"
+          "type": "string",
+          "description": "what it is, in a sentence"
         },
         "size": {
           "type": "string",
@@ -78,6 +85,22 @@
           "items": {
             "$ref": "#/$defs/component"
           }
+        },
+        "why": {
+          "type": "string",
+          "description": "why it matters, in a sentence or two (editorial themes show it beside the claim)"
+        },
+        "view": {
+          "type": "string",
+          "description": "which view of the same thing this page is: functional, hybrid, technical, or your own altitude name"
+        },
+        "eyebrow": {
+          "type": "string",
+          "description": "replaces the automatic 'deck \u00b7 n / N \u00b7 view' line"
+        },
+        "note": {
+          "type": "string",
+          "description": "a small line at the foot: a source, an honest caveat"
         }
       },
       "oneOf": [
@@ -376,13 +399,21 @@
           "description": "share of the page width when a page has several components"
         },
         "grid": {
-          "type": "array",
-          "items": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "minItems": 2,
-          "maxItems": 2
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "const": "px",
+              "description": "1 unit = 1px of a 1920-wide page, from the drawing area's top-left"
+            }
+          ]
         },
         "shapes": {
           "type": "array",
@@ -399,7 +430,10 @@
                   "circle",
                   "icon",
                   "line",
-                  "badge"
+                  "badge",
+                  "glyph",
+                  "chain",
+                  "halo"
                 ]
               },
               "id": {
@@ -440,15 +474,15 @@
               },
               "color": {
                 "type": "string",
-                "description": "theme colour name (accent, title, text, muted, soft, rule, edge, background, white, none) or a hex colour"
+                "description": "theme colour name (accent, danger, ink, text, muted, dim, surface, line, metal, title, soft, rule, edge, background, white, none) or a hex colour"
               },
               "fill": {
                 "type": "string",
-                "description": "theme colour name (accent, title, text, muted, soft, rule, edge, background, white, none) or a hex colour"
+                "description": "theme colour name (accent, danger, ink, text, muted, dim, surface, line, metal, title, soft, rule, edge, background, white, none) or a hex colour"
               },
               "stroke": {
                 "type": "string",
-                "description": "theme colour name (accent, title, text, muted, soft, rule, edge, background, white, none) or a hex colour"
+                "description": "theme colour name (accent, danger, ink, text, muted, dim, surface, line, metal, title, soft, rule, edge, background, white, none) or a hex colour"
               },
               "bold": {
                 "type": "boolean"
@@ -464,10 +498,29 @@
                 "type": "boolean"
               },
               "radius": {
-                "type": "number"
+                "oneOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "const": "pill"
+                  }
+                ]
               },
               "r": {
-                "type": "number"
+                "oneOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                ]
               },
               "stroke_width": {
                 "type": "number"
@@ -550,6 +603,131 @@
               },
               "n": {
                 "type": "integer"
+              },
+              "name": {
+                "type": "string",
+                "description": "glyph: a drawn object (slate glyphs lists them)"
+              },
+              "accent": {
+                "type": "string",
+                "description": "glyph: colour of its one lit detail"
+              },
+              "glow": {
+                "oneOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "description": "a soft halo: true for the stroke colour, or a colour"
+              },
+              "font": {
+                "enum": [
+                  "display",
+                  "body",
+                  "mono"
+                ]
+              },
+              "style": {
+                "enum": [
+                  "label",
+                  "code",
+                  "claim"
+                ],
+                "description": "label: small mono caps in the accent. code: mono. claim: the display face"
+              },
+              "weight": {
+                "type": "integer",
+                "minimum": 100,
+                "maximum": 900
+              },
+              "italic": {
+                "type": "boolean"
+              },
+              "upper": {
+                "type": "boolean"
+              },
+              "tracking": {
+                "type": "number"
+              },
+              "leading": {
+                "type": "number"
+              },
+              "curve": {
+                "type": "boolean",
+                "description": "line: a smooth path through via points"
+              },
+              "bend": {
+                "type": "number",
+                "description": "line: bow a two-point line by this share of its length"
+              },
+              "dash": {
+                "type": "string",
+                "description": "line: an SVG dash pattern such as '4 8'"
+              },
+              "text_offset": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "label_width": {
+                "type": "number"
+              },
+              "subcolor": {
+                "type": "string"
+              },
+              "links": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "pitch": {
+                "type": "number"
+              },
+              "vertical": {
+                "type": "boolean"
+              },
+              "labels": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "captions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "broken": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "lit": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "ghost": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "opacity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
               }
             },
             "allOf": [

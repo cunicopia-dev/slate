@@ -4,6 +4,7 @@
   slate check deck.json       validate a deck without rendering
   slate icons lambda          search the icon catalog
   slate icons fetch           refresh the AWS icon pack from aws.amazon.com
+  slate glyphs                list the drawn objects a canvas can use
 
 render writes one .drawio (a tab per page) plus an SVG and PNG per page, and
 reports how each page came out so you can judge it before showing anyone.
@@ -20,6 +21,14 @@ from .render import drawio, svg
 from .themes import THEMES
 
 
+def png(svg_text: str, path: Path) -> None:
+    """Rasterise an SVG with the fonts slate ships."""
+    from . import fonts
+    fonts.use_for_cairo()
+    import cairosvg
+    cairosvg.svg2png(bytestring=svg_text.encode(), write_to=str(path), scale=1)
+
+
 def render(a) -> None:
     doc = spec.load(a.spec)
     t = THEMES[doc.theme]
@@ -27,7 +36,8 @@ def render(a) -> None:
     out.mkdir(parents=True, exist_ok=True)
     stem = Path(a.spec).stem
     fmts = set(a.format.split(","))
-    scenes = [page_scene(p, t) for p in doc.pages]
+    scenes = [page_scene(p, t, i, len(doc.pages), doc.title if doc.title != "Untitled" else "")
+              for i, p in enumerate(doc.pages, 1)]
     for i, (p, sc) in enumerate(zip(doc.pages, scenes), 1):
         note = ", ".join(f"{k} {v}" for k, v in sc.stats.items())
         small = any((k.endswith("scale") and v < (0.8 if "type" in k else 0.75)) for k, v in sc.stats.items())
@@ -36,7 +46,7 @@ def render(a) -> None:
     if "drawio" in fmts:
         pages = "".join(drawio.draw(sc, t.font, p.title or f"Page {i + 1}", i)
                         for i, (p, sc) in enumerate(zip(doc.pages, scenes)))
-        (out / f"{stem}.drawio").write_text(f'<mxfile host="slate" version="0.2">{pages}</mxfile>')
+        (out / f"{stem}.drawio").write_text(f'<mxfile host="slate" version="0.3">{pages}</mxfile>')
         print(out / f"{stem}.drawio")
     for i, sc in enumerate(scenes, 1):
         name = stem if len(scenes) == 1 else f"{stem}.{i}"
@@ -44,8 +54,7 @@ def render(a) -> None:
         if "svg" in fmts:
             (out / f"{name}.svg").write_text(s)
         if "png" in fmts:
-            import cairosvg
-            cairosvg.svg2png(bytestring=s.encode(), write_to=str(out / f"{name}.png"), scale=1)
+            png(s, out / f"{name}.png")
             print(out / f"{name}.png")
 
 
@@ -58,6 +67,7 @@ def main(argv=None) -> None:
     r.add_argument("--format", default="drawio,svg,png")
     ck = sub.add_parser("check", help="validate a deck without rendering")
     ck.add_argument("spec")
+    sub.add_parser("glyphs", help="list the drawn objects a canvas can use")
     i = sub.add_parser("icons", help="search the icon catalog, or 'fetch' to refresh the AWS pack")
     i.add_argument("term", help="a search term, or 'fetch'")
     i.add_argument("--zip", help="with fetch: unpack this local package instead of downloading")
@@ -75,6 +85,9 @@ def main(argv=None) -> None:
         if problems:
             sys.exit(1)
         print(f"{a.spec}: ok")
+    elif a.cmd == "glyphs":
+        from .glyphs import GLYPHS
+        print("\n".join(sorted(GLYPHS)))
     elif a.term == "fetch":
         from .fetch_icons import fetch
         fetch(a.zip)

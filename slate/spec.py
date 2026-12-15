@@ -13,6 +13,9 @@ Component types (what a page says, not how it looks):
 
   canvas         anything else, drawn by hand: shapes on a grid (see components/canvas.py).
 
+Every page says what (its title and subtitle), why (`why`) and how (the drawing).
+Pages of one deck are views of the same thing at different altitudes (`view`).
+
 A page holds one component ("component") or several side by side ("components",
 each with a "span" share of the width). A file without "pages" is one page; its
 component's fields sit at the top level.
@@ -106,7 +109,7 @@ class Capabilities:
 @dataclass
 class Canvas:
     shapes: list[dict]
-    grid: tuple[int, int] = (24, 12)
+    grid: tuple[int, int] | str = (24, 12)   # columns, rows; or "px": 1px of a 1920-wide page
     type: str = "canvas"
 
 
@@ -126,6 +129,10 @@ class Page:
     parts: list[Part]
     size: str | None = None
     steps: list = field(default_factory=list)  # "text" or {"text", "at": id | "a>b"}
+    why: str | None = None          # why this matters, in a sentence (editorial frame)
+    view: str | None = None         # functional | hybrid | technical, or any altitude name
+    eyebrow: str | None = None      # replaces the automatic "deck · n / N · view" line
+    note: str | None = None         # a small line at the foot: a source, an honest caveat
 
 
 @dataclass
@@ -164,7 +171,8 @@ def component(c: dict) -> Component:
     kind = c.get("type") or ("pillars" if "items" in c else "capabilities" if "rows" in c
                              else "canvas" if "shapes" in c else "architecture")
     if kind == "canvas":
-        return Canvas(c["shapes"], tuple(c.get("grid", (24, 12))))
+        g = c.get("grid", (24, 12))
+        return Canvas(c["shapes"], g if g == "px" else tuple(g))
     if kind == "pillars":
         return Pillars([Pillar(i.get("id", f"p{k + 1}"), i["title"], i.get("text", ""), i.get("points", []),
                                i.get("stat"), i.get("stat_label")) for k, i in enumerate(c["items"])])
@@ -191,5 +199,6 @@ def load(src: str | Path | dict) -> Doc:
     for p in raw_pages:
         raw = p["components"] if "components" in p else [p.get("component", p)]
         parts = [Part(component(c), c.get("span", 12)) for c in raw]
-        pages.append(Page(p.get("title"), p.get("subtitle"), parts, p.get("size", d.get("size")), p.get("steps", [])))
+        pages.append(Page(p.get("title"), p.get("subtitle"), parts, p.get("size", d.get("size")), p.get("steps", []),
+                          p.get("why"), p.get("view"), p.get("eyebrow"), p.get("note")))
     return Doc(d.get("title", "Untitled"), d.get("theme", "enterprise"), pages)
