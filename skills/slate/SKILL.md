@@ -45,11 +45,13 @@ The pages repeat the same motif at each height (the audit-chain deck has a chain
 2. **Hybrid**, "One wrapper, four stores, *one chain*." The server panel with the `auditTools` bracket around its tools, the auditor with `run()`, `deny()` and `summarizeArgs()`, four interchangeable stores, the CLI verbs, and a chain hanging down to an anchor.
 3. **Technical**, "Each row is *sealed* to the one before." Two rows drawn as big links with their real fields, an arrow from row 6's `row_hash` to row 7's `prev_hash`, the formula, the five append steps under one lock, and what verify catches.
 
+`examples/mcp-app-kit.json` (theme `paper`) is the second reference: a different system, a different motif (a frame inside the chat), and the same three altitudes. Two decks never share a shape; they share the method.
+
 ## The pieces
 
 **Themes** (`"theme"`): `noir` (dark, a faint wall of hex, steel and acid green), `paper` (the same voice on warm paper, for docs read in light mode), `enterprise` (white and navy with official AWS icons, for corporate decks). `noir` and `paper` use the editorial frame: an eyebrow (`deck · n / N · view`, automatic), the claim in Newsreader Display, the what in Inter, and the why beside them. Code and labels are in JetBrains Mono. The fonts ship with slate.
 
-**Markup** in any text: `*emphasis*` (accent, italic in the display face), `**strong**` (bright ink), `` `code` `` (mono), `!!alarm!!` (danger). `\n` breaks a line.
+**Markup** in any text: `*emphasis*` (accent, italic in the display face), `**strong**` (bright ink), `` `code` `` (mono), `!!alarm!!` (danger). Markup doesn't nest. `\n` breaks a line and keeps the next line's indent, so code blocks read as code.
 
 **Canvas shapes**:
 

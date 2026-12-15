@@ -72,7 +72,7 @@ def _glow(el: str, color: str | None, width: float) -> str:
     """Layered copies of a stroked element under it."""
     if not color:
         return el
-    base = re.sub(r' (stroke|stroke-width|stroke-opacity|fill|marker-end|opacity)="[^"]*"', "", el)
+    base = re.sub(r' (stroke|stroke-width|stroke-opacity|stroke-dasharray|fill|marker-end|opacity)="[^"]*"', "", el)
     halo = "".join(base.replace("/>", f' fill="none" stroke="{color}" stroke-width="{width + w:.1f}" '
                                       f'stroke-opacity="{o}"/>', 1) for w, o in GLOW)
     return halo + el

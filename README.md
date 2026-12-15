@@ -62,6 +62,8 @@ Find icons with `slate icons <word>`, for example `slate icons queue`.
 | ![functional](images/mcp-audit-chain-1-functional.png) | ![hybrid](images/mcp-audit-chain-2-hybrid.png) | ![technical](images/mcp-audit-chain-3-technical.png) |
 | "Every tool call gets a *receipt* first." One case, an agent sending an email, moving through the system and dropping links into the ledger. | "One wrapper, four stores, *one chain*." The same flow with the real parts: `auditTools`, the `Auditor`'s methods, four stores, the CLI. | "Each row is *sealed* to the one before." Two real rows as links, the hash formula, the append under one lock, what a check catches. |
 
+A second deck, [`examples/mcp-app-kit.json`](examples/mcp-app-kit.json), does the same for a different system on `paper`, with its own motif: a frame inside the chat. See both in the [gallery](GALLERY.md).
+
 Each page has a claim (`title`), a what (`subtitle`), a why (`why`) and its altitude (`view`). `slate check` refuses a view that skips the what or the why.
 
 ## What you can put on a page

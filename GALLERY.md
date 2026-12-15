@@ -22,6 +22,22 @@ Every example in `examples/`, with what it shows. Render any of them with `slate
 
 ![paper](images/mcp-audit-chain-paper.png)
 
+## The same idea, another system
+
+[`examples/mcp-app-kit.json`](examples/mcp-app-kit.json) explains a kit for building MCP Apps, theme `paper`. Its motif is a frame inside the chat: the app inside a chat window, the host holding the frame, the sandbox around the page.
+
+**1. Functional.** Without an app the answer is a sentence; with one it's a page you can click. Numbered badges tie each job to the spot in the window where it happens.
+
+![functional](images/mcp-app-kit-1-functional.png)
+
+**2. Hybrid.** Your page, the host and your server, each with the real code and messages, and the build steps along the bottom.
+
+![hybrid](images/mcp-app-kit-2-hybrid.png)
+
+**3. Technical.** The locked frame inside the host page, the JSON-RPC messages across its edge, the host as the only holder of the session, and the lessons built into the bridge.
+
+![technical](images/mcp-app-kit-3-technical.png)
+
 ## A first page
 
 [`examples/first.json`](examples/first.json): the smallest useful architecture: three nodes, one group, two steps.

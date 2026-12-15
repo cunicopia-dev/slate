@@ -94,3 +94,15 @@ def test_editorial_png_and_drawio(theme, tmp_path):
     xml = "".join(drawio.draw(sc, t.font, p.title, i) for i, (p, sc) in enumerate(zip(doc.pages, scenes)))
     assert "fontSource=" in xml and "shape=image" in xml
     assert any(isinstance(s, Glyph) for s in scenes[0].shapes)
+
+
+def test_code_keeps_its_indent_after_a_break():
+    t = Text(0, 0, 800, "app: {\n  uri: 'x',\n    html,\n}", 16, "#000", family="JetBrains Mono", markup=True)
+    assert t.lines == ["app: {", "  uri: 'x',", "    html,", "}"]
+
+
+def test_glow_on_a_dashed_frame_is_solid():
+    from slate.render.svg import _glow
+    out = _glow('<rect x="0" y="0" width="9" height="9" stroke="#0f0" stroke-width="3" stroke-dasharray="7 5"/>', "#0f0", 3)
+    halos = out.split("/>")[:3]
+    assert all("dasharray" not in h for h in halos) and out.count("stroke-dasharray") == 1

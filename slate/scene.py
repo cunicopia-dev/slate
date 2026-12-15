@@ -141,17 +141,21 @@ class Text:
                 if k:
                     lines.append([])
                     widths.append(0.0)
+                fresh = k > 0 or not lines[-1]   # at the start of a line the writer broke: keep its indent
                 for word in re.findall(r"\S+\s*|\s+", part):
                     piece = Run(word, run.family, run.weight, run.italic, run.color)
                     ww = self._w(Run(word.rstrip(), run.family, run.weight, run.italic, run.color))
+                    wrapped = False
                     if widths[-1] and widths[-1] + ww > self.w + 0.5 and word.strip():
                         if lines[-1]:
                             last = lines[-1][-1]
                             lines[-1][-1] = Run(last.text.rstrip(), last.family, last.weight, last.italic, last.color)
                         lines.append([])
                         widths.append(0.0)
-                    if not lines[-1] and not word.strip():
+                        wrapped = True
+                    if not lines[-1] and not word.strip() and not (fresh and not wrapped):
                         continue
+                    fresh = False
                     lines[-1].append(piece)
                     widths[-1] += self._w(piece)
         merged = []
